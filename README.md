@@ -2,7 +2,7 @@
 
 # Hob Programs
 
-A Home Assistant custom integration that sends cooking programs to a Bosch induction hob with the right zone, pan temperature and timer.
+A Home Assistant custom integration that sends cooking programs to a Bosch induction hob with the right zone, pan temperature and timer. Tested with the Bosch PIX645HC1E, see [supported hobs](#supported-hobs).
 
 It works on top of [Home Connect Local](https://github.com/chris-mc1/homeconnect_local_hass) (`homeconnect_ws`) and uses the connection that integration already has. It is unofficial and not affiliated with BSH, Bosch or Home Connect.
 
@@ -24,9 +24,27 @@ The program selector in Home Connect Local (seen with 1.0.8) sends the pan tempe
 - It cannot switch the hob off. The hob wants a tap on the glass for that too, so there is no stop action.
 - Use it at your own risk and stay with the hob while you cook.
 
-## Tested with
+## Supported hobs
 
-One Bosch hob with four zones, where the two left ones can be joined, and Home Assistant 2026.12.3. The zone numbers, the zones with a frying sensor and the dish temperatures in `const.py` come from that hob. Other models may need changes there.
+| Model | Status |
+|---|---|
+| Bosch PIX645HC1E | Works. Tested on the real hob with Home Assistant 2026.12.3 |
+| Other Bosch and Siemens hobs with Home Connect | Not tested. They may work if they match the list below |
+
+The model number (E-Nr.) is on the hob's rating plate and in the Home Connect app.
+
+Home Connect Local has to support the hob first. Then its profile (the ZIP file from step 2 of the setup) shows whether it fits. Look in the file ending in `_FeatureMapping.xml` for these names:
+
+| Name in the profile | Needed for |
+|---|---|
+| `Cooking.Hob.Option.ZoneSelector` and `Cooking.Hob.Program.PowerLevelMode` | Everything. Without these the integration cannot be used |
+| `Cooking.Hob.Status.Zone.100.State`, and the same with 200, 300 and 400 | The four zones: front left, rear left, rear right and front right |
+| `Cooking.Hob.Status.Zone.120.State` and `Cooking.Hob.Option.JoinZone` | Joining the two left zones |
+| `Cooking.Hob.Program.Dish.FryingSensor.…` and `Cooking.Hob.Program.FryingSensorMode` | Dishes and pan temperatures |
+
+If your hob numbers its zones differently or has the frying sensor on other zones, `const.py` and the dashboard need changes. The dish temperatures there come from the PIX645HC1E too.
+
+Does it work on another model, or almost? Please [open an issue](https://github.com/Th30wl/hob-programs/issues) with the model number, so it can be added here. Do not attach the profile ZIP, because it contains your hob's encryption key.
 
 ## Setup, from the beginning
 
