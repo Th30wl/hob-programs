@@ -28,7 +28,7 @@ One Bosch hob with four zones, where the two left ones can be joined, and Home A
 
 ## Setup, from the beginning
 
-Start at the step you have not done yet. You need a Home Assistant where you can install custom integrations and edit files, and a computer (Windows, macOS or Linux) for step 2.
+Start at the step you have not done yet. You need Home Assistant 2026.12 or newer where you can edit files, and a computer (Windows, macOS or Linux) for step 2.
 
 ### 1. Connect the hob to Home Connect
 
@@ -49,8 +49,8 @@ The ZIP contains the encryption key of your hob. Do not share it or attach it to
 
 ### 3. Install Home Connect Local
 
-1. Open the Marketplace in Home Assistant (called HACS in older versions; [install it](https://hacs.xyz/docs/use/) if you do not have it).
-2. Add `https://github.com/chris-mc1/homeconnect_local_hass` as a custom repository of type **Integration**, download it and restart Home Assistant.
+1. Open the Marketplace in Home Assistant. It is what HACS became, and it is built in. Accept its warning about custom code and connect your GitHub account when it asks: adding a repository by link needs one.
+2. Search for **Home Connect Local** and download it. If it is not listed, choose **Add from link** and enter `https://github.com/chris-mc1/homeconnect_local_hass`. Then restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration** and choose **Home Connect Local**.
 4. Upload the ZIP file and choose the hob. If the connection fails, enter the hob's IP address.
 
@@ -58,7 +58,7 @@ The ZIP contains the encryption key of your hob. Do not share it or attach it to
 
 ### 4. Install Hob Programs
 
-1. In the Marketplace, choose **Add from link** (in HACS: menu > **Custom repositories**) and add `https://github.com/Th30wl/hob-programs` as type **Integration**.
+1. In the Marketplace, choose **Add from link** and add `https://github.com/Th30wl/hob-programs` as type **Integration**.
 2. Download it and restart Home Assistant. New versions will show up there as updates.
 3. Go to **Settings > Devices & services > Add integration**, choose **Hob Programs** and then the language.
 
