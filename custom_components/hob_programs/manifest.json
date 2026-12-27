@@ -1,0 +1,18 @@
+{
+  "domain": "hob_programs",
+  "name": "Hob Programs",
+  "codeowners": [
+    "@Th30wl"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "homeconnect_ws"
+  ],
+  "documentation": "https://github.com/Th30wl/hob-programs",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Th30wl/hob-programs/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.5.1"
+}

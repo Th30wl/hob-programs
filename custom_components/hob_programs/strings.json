@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Send cooking programs to the hob connected through Home Connect Local."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Off",
+          "ready": "Ready",
+          "waiting": "Confirm on the hob",
+          "cooking": "Cooking",
+          "turn_on": "Turn the hob on"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Send program",
+      "description": "Sends a program to the hob, or keeps it for two minutes until the hob is turned on. Heating starts only after the play button on the hob is tapped.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "A dish such as pancakes, or power / sensor for a manual level."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "100 front left, 120 both left, 200 rear left, 300 rear right, 400 front right."
+        },
+        "minutes": {
+          "name": "Timer",
+          "description": "Switches the zone off after this many minutes. 0 means no timer."
+        },
+        "level": {
+          "name": "Level",
+          "description": "Pan temperature (70 to 220) for a dish or sensor, power level (keepwarm, 10 to 90, boost1, boost2) for power."
+        }
+      }
+    }
+  }
+}
