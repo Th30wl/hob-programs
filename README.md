@@ -158,3 +158,7 @@ To add a language, add its texts to `texts.py`, copy `translations/en.json`, and
 ## Thanks
 
 To the authors of [homeconnect_local_hass](https://github.com/chris-mc1/homeconnect_local_hass) and [homeconnect-websocket](https://github.com/chris-mc1/homeconnect_websocket). [Pull request 558](https://github.com/chris-mc1/homeconnect_local_hass/pull/558) showed which options have to be sent together.
+
+## Licence
+
+[MIT](LICENSE)
