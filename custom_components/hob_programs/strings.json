@@ -3,7 +3,35 @@
     "step": {
       "user": {
         "title": "Hob Programs",
-        "description": "Send cooking programs to the hob connected through Home Connect Local."
+        "description": "Sends cooking programs to the hob connected through Home Connect Local.",
+        "data": {
+          "language": "Language"
+        },
+        "data_description": {
+          "language": "Language of the dish names and messages."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Language"
+        },
+        "data_description": {
+          "language": "Language of the dish names and messages."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Same as Home Assistant",
+        "en": "English",
+        "sr": "Srpski"
       }
     }
   },
@@ -13,9 +41,9 @@
         "state": {
           "off": "Off",
           "ready": "Ready",
+          "turn_on": "Turn the hob on",
           "waiting": "Confirm on the hob",
-          "cooking": "Cooking",
-          "turn_on": "Turn the hob on"
+          "cooking": "Cooking"
         }
       }
     }
@@ -27,7 +55,7 @@
       "fields": {
         "program": {
           "name": "Program",
-          "description": "A dish such as pancakes, or power / sensor for a manual level."
+          "description": "A dish such as pancakes, power or sensor for a manual level, or keep for the program that runs on the left side."
         },
         "zone": {
           "name": "Zone",

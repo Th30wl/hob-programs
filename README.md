@@ -4,6 +4,14 @@ A Home Assistant custom integration that sends cooking programs to a Bosch induc
 
 It works on top of [Home Connect Local](https://github.com/chris-mc1/homeconnect_local_hass) (`homeconnect_ws`) and uses the connection that integration already has. It is unofficial and not affiliated with BSH, Bosch or Home Connect.
 
+![Pancakes on the front left zone with a timer, and power level 6.5 on the front right zone](docs/cooking.jpg)
+
+| Waiting for a tap on the hob | Left zones joined | On a phone |
+|---|---|---|
+| ![A dish was sent and waits for the play button](docs/confirm.jpg) | ![One dish on both left zones](docs/joined.jpg) | ![The same dashboard on a phone](docs/phone.jpg) |
+
+*The pictures show a simulated hob.*
+
 ## Why
 
 The program selector in Home Connect Local (seen with 1.0.8) sends the pan temperature the hob used last, not the one that belongs to the dish. Melting chocolate can go out at the temperature of the last steak. This integration always sends the zone, the dish's own temperature and the timer together.
@@ -18,12 +26,92 @@ The program selector in Home Connect Local (seen with 1.0.8) sends the pan tempe
 
 One Bosch hob with four zones, where the two left ones can be joined, and Home Assistant 2026.12.3. The zone numbers, the zones with a frying sensor and the dish temperatures in `const.py` come from that hob. Other models may need changes there.
 
-## Installation
+## Setup, from the beginning
 
-1. Install and set up [Home Connect Local](https://github.com/chris-mc1/homeconnect_local_hass) with your hob.
-2. Copy `custom_components/hob_programs` into the `custom_components` folder of your Home Assistant configuration, or add this repository as a custom repository of type integration.
-3. Restart Home Assistant.
-4. Go to **Settings > Devices & services > Add integration** and choose **Hob Programs**.
+Start at the step you have not done yet. You need a Home Assistant where you can install custom integrations and edit files, and a computer (Windows, macOS or Linux) for step 2.
+
+### 1. Connect the hob to Home Connect
+
+1. Install the **Home Connect** app on your phone and create an account.
+2. Add the hob in the app and let it connect to your Wi-Fi. It has to be a network that Home Assistant can reach.
+3. If the app offers a remote start setting for the hob, allow it.
+4. Recommended: give the hob a fixed IP address in your router.
+
+### 2. Download the hob's profile
+
+Home Assistant talks to the hob directly in your home network. For that it needs the hob's own key and description.
+
+1. Download the [Home Connect Profile Downloader](https://github.com/bruestel/homeconnect-profile-downloader/releases) for your computer and start it. Its [README](https://github.com/bruestel/homeconnect-profile-downloader#run-it) explains the warnings Windows and macOS may show.
+2. Choose your region and **openHAB** as the target, then sign in with your Home Connect account.
+3. Save the ZIP file and leave it zipped.
+
+The ZIP contains the encryption key of your hob. Do not share it or attach it to an issue.
+
+### 3. Install Home Connect Local
+
+1. Open the Marketplace in Home Assistant (called HACS in older versions; [install it](https://hacs.xyz/docs/use/) if you do not have it).
+2. Add `https://github.com/chris-mc1/homeconnect_local_hass` as a custom repository of type **Integration**, download it and restart Home Assistant.
+3. Go to **Settings > Devices & services > Add integration** and choose **Home Connect Local**.
+4. Upload the ZIP file and choose the hob. If the connection fails, enter the hob's IP address.
+
+**Check:** the hob appears as a device, and its state changes in Home Assistant when you turn it on at the panel. Do not go on before this works.
+
+### 4. Install Hob Programs
+
+1. In the Marketplace, choose **Add from link** (in HACS: menu > **Custom repositories**) and add `https://github.com/Th30wl/hob-programs` as type **Integration**.
+2. Download it and restart Home Assistant. New versions will show up there as updates.
+3. Go to **Settings > Devices & services > Add integration**, choose **Hob Programs** and then the language.
+
+**Check:** `sensor.hob_programs` exists and shows `off` or `ready`.
+
+You can stop here if you only want the action for your own scripts and dashboards. The next steps add the dashboard from the pictures.
+
+### 5. Install button-card
+
+In the Marketplace, find **button-card** (by custom-cards), download it and reload the browser page.
+
+### 6. Add the helpers and scripts
+
+The dashboard needs three helpers and two scripts. They are all in one file.
+
+1. Open [`examples/en/package.yaml`](examples/en/package.yaml), or [`examples/sr/package.yaml`](examples/sr/package.yaml) for Serbian.
+2. Save it in your Home Assistant configuration folder as `packages/hob_programs.yaml`. The File editor or Studio Code Server app can do that.
+3. Make sure `configuration.yaml` loads packages. If you already have a `homeassistant:` section, add only the second line to it:
+
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+
+4. Check the configuration under **Developer tools > YAML**, then restart Home Assistant.
+
+**Check:** these five exist: `input_select.hob_zone`, `input_select.hob_category`, `input_number.hob_timer`, `script.hob_start_program`, `script.hob_join_left`.
+
+### 7. Add the dashboard
+
+1. Go to **Settings > Dashboards > Add dashboard** and create an empty one, for example "Hob".
+2. Open it, choose the pencil, then the menu > **Raw configuration editor**.
+3. Replace everything there with the contents of [`examples/en/dashboard.yaml`](examples/en/dashboard.yaml) (Serbian: [`examples/sr/dashboard.yaml`](examples/sr/dashboard.yaml)) and save.
+
+Use the package and the dashboard in the same language, because the dashboard looks for zones and categories by name.
+
+### 8. Try it
+
+1. Turn the hob on at the panel and put a pan on the front left zone.
+2. On the dashboard, tap the front left zone, a timer and a dish.
+3. The dashboard shows **Confirm on the hob** and ▶ blinks on the panel. Tap it within a minute.
+4. The zone turns orange and the timer counts down. Switch the zone off at the panel.
+
+## If something does not work
+
+| You see | Do this |
+|---|---|
+| **The hob is not connected** | Check the hob's power and Wi-Fi, then whether Home Connect Local still shows it. If its IP address changed, give it a fixed one. |
+| Red cards instead of buttons | button-card is missing. Do step 5 and reload the page without cache (Ctrl+F5). |
+| The zones do not react, or no dishes appear | A helper is missing, or the package and the dashboard are in different languages. |
+| A script is unavailable | Look in **Settings > System > Logs** for the reason, and compare the file with the example. |
+| Nothing blinks on the hob | Take your hands off the panel for a few seconds and send it again. |
+| "Only the left zones have a frying sensor" | Dishes work only on the left zones. The right ones have power levels. |
 
 ## Action: `hob_programs.send_program`
 
@@ -48,7 +136,7 @@ If the hob is off, the program waits for up to two minutes and is sent as soon a
 
 ## Sensor: `sensor.hob_programs`
 
-The state is `off`, `ready`, `turn_on` (a program waits for the hob to be turned on), `waiting` (tap ▶ on the hob) or `cooking`. The attributes hold the state, power level, temperature, program and remaining minutes of each zone, the pending program and the last error.
+The state is `off`, `ready`, `turn_on` (a program waits for the hob to be turned on), `waiting` (tap ▶ on the hob) or `cooking`. The attributes hold the state, power level, temperature, program, timer and remaining minutes of each zone, the pending program and the last error.
 
 ## What the hob does
 
@@ -61,7 +149,9 @@ Found by testing on the real hob:
 
 ## Language
 
-Dish names and error messages are in Serbian. The dish names are in `const.py`, the messages in `hob.py`.
+English and Serbian. **Settings > Devices & services > Hob Programs > Configure** changes the language of dish names and messages. "Same as Home Assistant" follows the system language and uses English for languages that are not here yet. The dashboard has its own file per language.
+
+To add a language, add its texts to `texts.py`, copy `translations/en.json`, and translate the two example files.
 
 ## Thanks
 

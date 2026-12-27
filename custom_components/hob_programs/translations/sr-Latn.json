@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Šalje programe na šporet povezan preko integracije Home Connect Local.",
+        "data": {
+          "language": "Jezik"
+        },
+        "data_description": {
+          "language": "Jezik naziva jela i poruka."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Jezik"
+        },
+        "data_description": {
+          "language": "Jezik naziva jela i poruka."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Isti kao Home Assistant",
+        "en": "English",
+        "sr": "Srpski"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Ugašen",
+          "ready": "Spreman",
+          "turn_on": "Uključi šporet",
+          "waiting": "Potvrdi na šporetu",
+          "cooking": "Kuvanje u toku"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Pošalji program",
+      "description": "Šalje program na šporet ili ga čuva dva minuta dok se šporet ne uključi. Grejanje počinje tek kad se na ploči dodirne dugme za pokretanje.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Jelo, na primer pancakes, zatim power ili sensor za ručni nivo, ili keep za program koji već radi na levoj strani."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "100 prednja leva, 120 cela leva, 200 zadnja leva, 300 zadnja desna, 400 prednja desna."
+        },
+        "minutes": {
+          "name": "Tajmer",
+          "description": "Gasi zonu posle ovoliko minuta. 0 znači bez tajmera."
+        },
+        "level": {
+          "name": "Nivo",
+          "description": "Temperatura tiganja (70 do 220) za jelo ili sensor, snaga (keepwarm, 10 do 90, boost1, boost2) za power."
+        }
+      }
+    }
+  }
+}

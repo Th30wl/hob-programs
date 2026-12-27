@@ -1,0 +1,75 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Шаље програме на шпорет повезан преко интеграције Home Connect Local.",
+        "data": {
+          "language": "Језик"
+        },
+        "data_description": {
+          "language": "Језик назива јела и порука."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Језик"
+        },
+        "data_description": {
+          "language": "Језик назива јела и порука."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Исти као Home Assistant",
+        "en": "English",
+        "sr": "Српски"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Угашен",
+          "ready": "Спреман",
+          "turn_on": "Укључи шпорет",
+          "waiting": "Потврди на шпорету",
+          "cooking": "Кување у току"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Пошаљи програм",
+      "description": "Шаље програм на шпорет или га чува два минута док се шпорет не укључи. Грејање почиње тек кад се на плочи додирне дугме за покретање.",
+      "fields": {
+        "program": {
+          "name": "Програм",
+          "description": "Јело, на пример pancakes, затим power или sensor за ручни ниво, или keep за програм који већ ради на левој страни."
+        },
+        "zone": {
+          "name": "Зона",
+          "description": "100 предња лева, 120 цела лева, 200 задња лева, 300 задња десна, 400 предња десна."
+        },
+        "minutes": {
+          "name": "Тајмер",
+          "description": "Гаси зону после оволико минута. 0 значи без тајмера."
+        },
+        "level": {
+          "name": "Ниво",
+          "description": "Температура тигања (70 до 220) за јело или sensor, снага (keepwarm, 10 до 90, boost1, boost2) за power."
+        }
+      }
+    }
+  }
+}

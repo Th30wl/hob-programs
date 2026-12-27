@@ -9,8 +9,9 @@ from homeassistant.const import Platform
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
-from .const import DOMAIN, MAX_MINUTES, ZONES
+from .const import CONF_LANGUAGE, DOMAIN, MAX_MINUTES, ZONES
 from .hob import Hob
+from .texts import MESSAGES, pick_language
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -38,7 +39,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
     def _hob() -> Hob:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)
         if not entries:
-            raise HomeAssistantError("Hob Programs nije učitan.")
+            raise HomeAssistantError(
+                MESSAGES[pick_language(None, hass.config.language)]["not_loaded"]
+            )
         return entries[0].runtime_data
 
     async def send_program(call: ServiceCall) -> None:
@@ -55,7 +58,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry[Hob]) -> bool:
     """Set up from the UI."""
-    entry.runtime_data = Hob(hass)
+    setting = entry.options.get(CONF_LANGUAGE, entry.data.get(CONF_LANGUAGE))
+    entry.runtime_data = Hob(hass, pick_language(setting, hass.config.language))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

@@ -22,6 +22,7 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util import dt as dt_util
 from homeconnect_websocket.entities import Access
 from homeconnect_websocket.errors import (
     AccessError,
@@ -39,9 +40,9 @@ from .const import (
     SENSOR_PROGRAM,
     SENSOR_ZONES,
     SOURCE_DOMAIN,
-    ZONE_NAMES,
     ZONES,
 )
+from .texts import DISH_NAMES, MESSAGES, ZONE_NAMES
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -77,7 +78,9 @@ IO_ERRORS = (HomeConnectError, TimeoutError, OSError)
 class Hob:
     """The hob."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, language: str) -> None:
+        self._language = language
+        self._timers: dict[int, dict[str, Any]] = {}
         self._hass = hass
         self._lock = asyncio.Lock()
         self._pending: dict[str, Any] | None = None
@@ -85,6 +88,9 @@ class Hob:
         self._waiter: asyncio.Task[None] | None = None
         self._error: tuple[str, float] | None = None
         self._connected_since: float | None = None
+
+    def _text(self, key: str, **values: Any) -> str:
+        return MESSAGES[self._language][key].format(**values)
 
     # ---- reading ---------------------------------------------------------
 
@@ -153,8 +159,9 @@ class Hob:
                 "temperature": self._zone_value(appliance, zone, "CurrentTemperature") or None,
                 "heatup": self._zone_value(appliance, zone, "HeatupProgress") or None,
                 "minutes_left": math.ceil(remaining / 60) if remaining else None,
+                "timer": self._timer(appliance, zone, remaining),
                 "program": key,
-                "label": DISHES[key][0] if key in DISHES else None,
+                "label": DISH_NAMES[self._language].get(key),
             }
 
         operation = str(self._value(appliance, OPERATION_STATE)).lower()
@@ -182,6 +189,25 @@ class Hob:
             else None,
             "child_lock": bool(self._value(appliance, CHILD_LOCK)),
         }
+
+    def _timer(self, appliance: HomeAppliance, zone: int, remaining: int) -> dict[str, Any] | None:
+        """Seconds left, whether they count down, and since when this value holds.
+
+        The hob reports every five seconds. With this, a dashboard can count in between.
+        """
+        if not remaining:
+            self._timers.pop(zone, None)
+            return None
+        counting = bool(self._zone_value(appliance, zone, "RemainingProgramTime.AutoCounting"))
+        timer = self._timers.get(zone)
+        if timer is None or (timer["seconds"], timer["counting"]) != (remaining, counting):
+            timer = {
+                "seconds": int(remaining),
+                "counting": counting,
+                "since": dt_util.utcnow().isoformat(),
+            }
+            self._timers[zone] = timer
+        return timer
 
     def _hob_shows_selection(self, appliance: HomeAppliance, pending: dict[str, Any]) -> bool:
         uid = pending["uid"]
@@ -225,7 +251,7 @@ class Hob:
         key = self._program_key(appliance, uid)
         return {
             "program": key,
-            "label": DISHES[key][0] if key in DISHES else None,
+            "label": DISH_NAMES[self._language].get(key),
             "zone": _raw(appliance, OPT_ZONE),
             "minutes": 0,
             "level": None,
@@ -250,10 +276,10 @@ class Hob:
             program, level = self._running_on_the_left(appliance)
         name, level_option, level_raw, label = self._resolve(appliance, program, level)
         if bool(self._value(appliance, CHILD_LOCK)):
-            raise ServiceValidationError("Šporet je zaključan (zaštita za decu).")
+            raise ServiceValidationError(self._text("child_lock"))
         if level_option == OPT_FRYING and zone not in SENSOR_ZONES:
             raise ServiceValidationError(
-                "Senzor za prženje imaju samo leve zone. Izaberi levu zonu."
+                self._text("no_sensor")
             )
         job = {
             "uid": appliance.programs[name].uid,
@@ -309,7 +335,7 @@ class Hob:
         async with self._lock:
             appliance = self._require()
             if not await _wait_for(lambda: self._accepts_remote(appliance), LOCAL_CONTROL_TIMEOUT):
-                raise HomeAssistantError("Ploča je u upotrebi. Sačekaj nekoliko sekundi i ponovi.")
+                raise HomeAssistantError(self._text("glass_in_use"))
             if self._queued is not job:
                 return  # a newer choice replaced this one while waiting
             zone, join, source = self._plan_zone(
@@ -356,12 +382,12 @@ class Hob:
                         _LOGGER.warning("The hob refused %s (%s), trying without join", attempt, exc)
             except REFUSALS as exc:
                 _LOGGER.warning("The hob refused %s on zone %s: %s", name, zone, exc)
-                raise HomeAssistantError(f"Šporet nije prihvatio program ({exc}).") from exc
+                raise HomeAssistantError(self._text("refused", error=exc)) from exc
             except IO_ERRORS as exc:
                 _LOGGER.warning("No answer from the hob for %s on zone %s: %r", name, zone, exc)
                 self._pending = pending
                 raise HomeAssistantError(
-                    "Šporet nije odgovorio. Pogledaj na ploči da li je program stigao."
+                    self._text("no_answer")
                 ) from exc
             self._pending = pending
             if self._queued is job:
@@ -383,7 +409,7 @@ class Hob:
     def _require(self) -> HomeAppliance:
         appliance = self._appliance()
         if appliance is None:
-            raise HomeAssistantError("Šporet nije povezan.")
+            raise HomeAssistantError(self._text("not_connected"))
         return appliance
 
     def _resolve(
@@ -397,21 +423,21 @@ class Hob:
             name, option = SENSOR_PROGRAM, OPT_FRYING
         elif program in DISHES:
             option = OPT_FRYING
-            label, default = DISHES[program]
-            level = level or str(default)
+            label = DISH_NAMES[self._language][program]
+            level = level or str(DISHES[program])
             name = next(
                 (n for n in appliance.programs if n.lower() == (DISH_PREFIX + program).lower()), ""
             )
         else:
-            raise ServiceValidationError(f"Nepoznat program: {program}")
+            raise ServiceValidationError(self._text("unknown_program", program=program))
         if name not in appliance.programs:
-            raise ServiceValidationError("Ovaj šporet nema taj program.")
+            raise ServiceValidationError(self._text("no_such_program"))
 
         wanted = str(level or "").lower().removesuffix("dc")
         for raw, text in (appliance.entities[option].enum or {}).items():
             if raw and str(text).lower().removesuffix("dc") == wanted:
                 return name, option, int(raw), label
-        raise ServiceValidationError(f"Nepoznat nivo: {level}")
+        raise ServiceValidationError(self._text("unknown_level", level=level))
 
     async def _split_idle(self, appliance: HomeAppliance) -> None:
         """Split joined zones that are off.
@@ -436,7 +462,7 @@ class Hob:
                 await _wait_for(is_split, 2)
         if not is_split():
             raise HomeAssistantError(
-                "Leve zone su spojene. Razdvoji ih na ploči ili izaberi celu levu zonu."
+                self._text("split_on_glass")
             )
 
     @staticmethod
@@ -454,7 +480,7 @@ class Hob:
             if sensor:
                 return (key if key in DISHES else "sensor"), str(sensor)
             return "power", str(self._zone_value(appliance, zone, "PowerLevel")).lower()
-        raise ServiceValidationError("Leva strana trenutno ne radi.")
+        raise ServiceValidationError(self._text("left_is_off"))
 
     def _plan_zone(
         self, appliance: HomeAppliance, zone: int, keep: bool
@@ -471,11 +497,13 @@ class Hob:
             source = running(zone, JOINED_LEFT)
             if source == JOINED_LEFT and not keep:
                 raise ServiceValidationError(
-                    "Leve zone su spojene i rade. Prvo ih razdvoji ili izaberi celu levu zonu."
+                    self._text("split_first")
                 )
             return zone, False if unavailable else None, source
         if unavailable:
-            raise ServiceValidationError(f"{ZONE_NAMES[zone]} zona trenutno nije dostupna.")
+            raise ServiceValidationError(
+                self._text("zone_unavailable", zone=ZONE_NAMES[self._language][zone])
+            )
         return zone, None, running(zone)
 
 
