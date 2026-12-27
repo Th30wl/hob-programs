@@ -17,7 +17,7 @@ LEFT_HALVES = (100, 200)
 
 MAX_MINUTES = 240
 
-# Dish: pan temperature in °C, from the hob's own device description. Names are in texts.py.
+# Dish: pan temperature in °C, from the hob's own device description. Names are in the texts folder.
 DISHES: dict[str, int] = {
     "friedeggsinbutter": 140,
     "friedeggsinoil": 180,

@@ -1,0 +1,1613 @@
+# Paste all of this into the raw configuration editor of a new dashboard.
+title: Hob Programs
+button_card_templates:
+  hob_base:
+    show_name: false
+    show_icon: false
+    show_state: false
+    triggers_update:
+    - sensor.hob_programs
+    - input_select.hob_zone
+    - input_number.hob_timer
+    - input_select.hob_category
+    tap_action:
+      action: none
+    hold_action:
+      action: none
+  hob_zone:
+    template: hob_base
+    update_timer: 1s
+    tap_action:
+      action: perform-action
+      perform_action: input_select.select_option
+      target:
+        entity_id: input_select.hob_zone
+      data:
+        option: |-
+          [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+          const pz = A.pending ? A.pending.zone : null;
+          const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return merged && variables.zone === 200 ? 'Heel links' : variables.name; ]]]
+    styles:
+      card:
+      - background: none
+      - border: none
+      - box-shadow: none
+      - padding: '0'
+      - height: '[[[ return ''148px''; ]]]'
+      - overflow: visible
+      grid:
+      - grid-template-areas: '"body"'
+      - grid-template-columns: 100%
+      - grid-template-rows: 100%
+      custom_fields:
+        body:
+        - width: 100%
+        - height: 100%
+        - overflow: visible
+    custom_fields:
+      body: |-
+        [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const clock = id => {
+          const t = (Z[id] || {}).timer;
+          if (!t) return '';
+          const passed = t.counting ? Math.min(6, Math.max(0, (Date.now() - new Date(t.since)) / 1000)) : 0;
+          const s = Math.max(0, Math.round(t.seconds - passed)), h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0');
+          return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+        };
+        const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+        const pz = A.pending ? A.pending.zone : null;
+        const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel))));
+        const me = variables.zone, joined = merged && (me === 100 || me === 200);
+        if (joined && me === 100) return '';
+        const half = [Z['100'] || {}, Z['200'] || {}];
+        let z = joined ? both : (Z[me] || {});
+        const run = half.find(h => h.state === 'active');
+        if (joined && !hobJoined) z = run ? {...run} : {...both, state: half.some(h => h.state === 'residuelheat') ? 'residuelheat' : half[0].state ? 'off' : undefined};
+        if (!joined && hobJoined && z.state === 'notselectable') z = {...z, state: 'off'};
+        const pend = A.pending && (A.pending.zone === me || (joined && [100, 120, 200].includes(A.pending.zone)));
+        const target = zsel === (joined ? 'Heel links' : variables.name);
+
+        const round = me === 300 || me === 400, size = me === 300 ? 112 : 138;
+        const names = {keepwarm: 'Warm', boost1: 'Pan Boost', boost2: 'Boost'};
+        let big = '', small = '', color = 'rgba(255,255,255,.45)', fill = 'rgba(255,255,255,.03)', line = 'rgba(255,255,255,.22)';
+        if (pend && z.state !== 'active') {
+          big = st === 'turn_on' ? '⏻' : '▶︎'; small = st === 'turn_on' ? 'Zet de kookplaat aan' : 'Bevestig op het paneel'; color = '#FFD03F'; fill = 'rgba(255,208,63,.14)'; line = '#FFD03F';
+        } else if (z.state === 'active') {
+          color = '#FF9A3D'; fill = 'radial-gradient(circle, rgba(255,110,50,.42), rgba(255,110,50,.12))'; line = '#FF7A3D';
+          const p = z.power;
+          big = z.target ? z.target + '°' : (names[p] || (p && p !== 'off' ? String(Number(p) / 10) : 'Aan'));
+          small = pend ? 'Bevestig wijziging ▶︎' : (z.label || (z.target ? 'Sensor' : 'Vermogen'));
+          if (pend) line = '#FFD03F';
+        } else if (z.state === 'residuelheat') {
+          big = 'H'; small = 'Nog heet'; color = '#FF5B4D'; fill = 'rgba(255,70,60,.12)'; line = 'rgba(255,91,77,.7)';
+        } else if (z.state === 'notselectable' || !z.state) { small = 'Niet beschikbaar'; } else { small = 'Vrij'; }
+        const time = z.state === 'active' ? clock(!joined ? me : hobJoined ? 120 : run === half[0] ? 100 : 200) : '';
+        const left = time ? `<div style="display:flex;align-items:center;gap:4px;font-size:18px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;margin-top:2px"><ha-icon icon="mdi:timer-outline" style="--mdc-icon-size:16px;opacity:.8"></ha-icon>${time}</div>` : '';
+        const now = z.state === 'active' && !pend && z.temperature ? `<div style="font-size:12px;opacity:.75">nu ${Math.round(z.temperature)}°</div>` : '';
+        const box = round ? `width:${size}px;height:${size}px;border-radius:50%` : `width:100%;height:${joined ? 286 : 138}px;border-radius:18px`;
+        const ring = target ? 'box-shadow:0 0 0 3px #5DB7FF' : '';
+        const tag = target ? '<div style="position:absolute;top:' + (me === 100 ? 19 : 8) + 'px;left:0;right:0;font-size:11px;color:#5DB7FF;font-weight:600">Gekozen</div>' : '';
+        return `<div style="height:${joined ? 296 : 148}px;display:flex;align-items:center;justify-content:center"><div style="position:relative;box-sizing:border-box;${box};${ring};border:2px solid ${line};background:${fill};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:${color};white-space:normal;line-height:1.2">${tag}${big ? `<div style="font-size:${big.length > 6 ? 20 : 30}px;font-weight:700;line-height:1.1">${big}</div>` : ''}<div style="font-size:12px;padding:0 8px;text-align:center">${small}</div>${left}${now}</div></div>`;
+         ]]]
+  hob_join:
+    template: hob_base
+    update_timer: 1s
+    show_name: true
+    show_icon: true
+    icon: |-
+      [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+      const pz = A.pending ? A.pending.zone : null;
+      const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return merged ? 'mdi:link-variant-off' : 'mdi:link-variant'; ]]]
+    name: |-
+      [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+      const pz = A.pending ? A.pending.zone : null;
+      const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return merged ? 'Splitsen' : 'Koppelen'; ]]]
+    tap_action:
+      action: perform-action
+      perform_action: script.hob_join_left
+      data:
+        join: |-
+          [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+          const pz = A.pending ? A.pending.zone : null;
+          const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return !merged; ]]]
+    styles:
+      card:
+      - height: 30px
+      - width: 104px
+      - padding: 0 10px
+      - border-radius: 15px
+      - box-shadow: none
+      - background: '#1d2126'
+      - border: 1px solid rgba(255,255,255,.3)
+      - display: |-
+          [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+          const pz = A.pending ? A.pending.zone : null;
+          const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return A.pending || (hobJoined && both.state !== 'active') ? 'none' : 'flex'; ]]]
+      grid:
+      - grid-template-areas: '"i n"'
+      - grid-template-columns: 18px min-content
+      - justify-content: center
+      - column-gap: 6px
+      icon:
+      - width: 18px
+      - height: 18px
+      - color: '#5DB7FF'
+      name:
+      - font-size: 12px
+      - color: '#fff'
+  hob_chip:
+    template: hob_base
+    show_name: true
+    styles:
+      card:
+      - height: 40px
+      - padding: 0 2px
+      - border-radius: 12px
+      - box-shadow: none
+      - border: '[[[ return variables.on ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+      - background: '[[[ return variables.on ? ''rgba(255,208,63,.16)'' : ''none''; ]]]'
+      name:
+      - font-size: 13px
+      - font-weight: '[[[ return variables.on ? 600 : 400; ]]]'
+  hob_timer:
+    template: hob_chip
+    name: '[[[ return variables.min ? String(variables.min) : ''Geen''; ]]]'
+    variables:
+      'on': '[[[ return states[''input_number.hob_timer''] && Number(states[''input_number.hob_timer''].state) === variables.min; ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: input_number.set_value
+      target:
+        entity_id: input_number.hob_timer
+      data:
+        value: '[[[ return variables.min; ]]]'
+    hold_action:
+      action: more-info
+      entity: input_number.hob_timer
+  hob_cat:
+    template: hob_chip
+    show_icon: true
+    variables:
+      'on': '[[[ return states[''input_select.hob_category''] && states[''input_select.hob_category''].state === variables.cat; ]]]'
+    name: '[[[ return variables.cat; ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: input_select.select_option
+      target:
+        entity_id: input_select.hob_category
+      data:
+        option: '[[[ return variables.cat; ]]]'
+    styles:
+      card:
+      - height: 74px
+      - padding: 8px 4px 6px
+      grid:
+      - grid-template-rows: 1fr min-content
+      icon:
+      - width: 26px
+      - height: 26px
+      - color: '[[[ return variables.color; ]]]'
+      name:
+      - font-size: 12px
+      - white-space: normal
+      - line-height: '1.15'
+  hob_power:
+    template: hob_chip
+    variables:
+      'on': '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; const lv = variables.level; if (A.pending) return A.pending.program === ''power'' && String(A.pending.level) === lv; const id = {''Linksvoor'':''100'',''Linksachter'':''200'',''Heel links'':''120'',''Rechtsachter'':''300'',''Rechtsvoor'':''400''}[(states[''input_select.hob_zone''] || {}).state]; const z = Z[id] || {}; return z.state === ''active'' && !z.target && z.power === lv; ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: script.hob_start_program
+      data:
+        program: power
+        level: '[[[ return variables.level; ]]]'
+    styles:
+      card:
+      - height: 52px
+      - opacity: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''unavailable'' || st === ''unknown'' ? 0.4 : 1; ]]]'
+      name:
+      - font-size: 15px
+      - white-space: normal
+      - line-height: '1.1'
+  hob_boost:
+    template: hob_power
+    show_icon: true
+    show_label: true
+    styles:
+      card:
+      - height: 64px
+      - padding: 6px 12px
+      - border-radius: 14px
+      - border: '[[[ return variables.on ? ''2px solid #FFD03F'' : ''1px solid '' + variables.color; ]]]'
+      - background: '[[[ return `linear-gradient(120deg, ${variables.color}59, ${variables.color}1f)`; ]]]'
+      grid:
+      - grid-template-areas: '"i n" "i l"'
+      - grid-template-columns: 38px minmax(0, 1fr)
+      - grid-template-rows: auto auto
+      - align-content: center
+      - column-gap: 8px
+      img_cell:
+      - height: 30px
+      - min-height: 30px
+      icon:
+      - width: 30px
+      - height: 30px
+      - color: '[[[ return variables.color; ]]]'
+      entity_picture:
+      - width: 32px
+      - height: 32px
+      - border-radius: '0'
+      name:
+      - justify-self: start
+      - font-size: 16px
+      - font-weight: 700
+      label:
+      - justify-self: start
+      - font-size: 12px
+      - opacity: 0.8
+  hob_dish:
+    template: hob_base
+    show_name: true
+    show_icon: true
+    show_label: true
+    variables:
+      level: ''
+      sensor: true
+      'on': '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; const k = variables.program, lv = String(variables.level || ''''); if (A.pending && A.pending.program === k && (!lv || String(A.pending.level) === lv)) return true; return Object.values(Z).some(z => z.state === ''active'' && z.program === k && (!lv || z.power === lv || String(z.target) === lv)); ]]]'
+      blocked: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; const zs = states[''input_select.hob_zone'']; return st === ''unavailable'' || st === ''unknown'' || (variables.sensor && zs && [''Rechtsachter'', ''Rechtsvoor''].includes(zs.state)); ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: script.hob_start_program
+      data:
+        program: '[[[ return variables.program; ]]]'
+        level: '[[[ return variables.level; ]]]'
+    styles:
+      card:
+      - height: 60px
+      - padding: 6px 10px
+      - border-radius: 14px
+      - box-shadow: none
+      - opacity: '[[[ return variables.blocked ? 0.4 : 1; ]]]'
+      - border: '[[[ return variables.on ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+      grid:
+      - grid-template-areas: '"i n" "i l"'
+      - grid-template-columns: 36px minmax(0, 1fr)
+      - grid-template-rows: auto auto
+      - align-content: center
+      - column-gap: 8px
+      img_cell:
+      - height: 26px
+      - min-height: 26px
+      icon:
+      - width: 26px
+      - height: 26px
+      - color: '[[[ return variables.color; ]]]'
+      name:
+      - justify-self: start
+      - text-align: start
+      - font-size: 13px
+      - font-weight: 500
+      - white-space: normal
+      - line-height: '1.15'
+      label:
+      - justify-self: start
+      - font-size: 12px
+      - opacity: 0.65
+views:
+- title: Programma’s
+  path: hob-programs
+  icon: mdi:stove
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Kookplaat
+      icon: mdi:stove
+      heading_style: title
+    - type: custom:button-card
+      template: hob_base
+      show_name: true
+      show_icon: true
+      show_label: true
+      icon: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''mdi:power-standby'', ready:''mdi:check-circle-outline'', turn_on:''mdi:power'', waiting:''mdi:gesture-tap'', cooking:''mdi:fire''}[st] || ''mdi:lan-disconnect''; ]]]'
+      name: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''De kookplaat is uit'', ready:''Klaar'', turn_on:''Zet de kookplaat aan'', waiting:''Bevestig op de kookplaat'', cooking:''Bezig met koken''}[st] || ''De kookplaat is niet verbonden''; ]]]'
+      update_timer: 1s
+      label: |-
+        [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const clock = id => {
+          const t = (Z[id] || {}).timer;
+          if (!t) return '';
+          const passed = t.counting ? Math.min(6, Math.max(0, (Date.now() - new Date(t.since)) / 1000)) : 0;
+          const s = Math.max(0, Math.round(t.seconds - passed)), h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0');
+          return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+        };
+        const names = {100:'linksvoor', 120:'heel links', 200:'linksachter', 300:'rechtsachter', 400:'rechtsvoor'};
+        if (A.error) return A.error;
+        if (A.child_lock) return 'Hij is vergrendeld (kinderslot)';
+        if ((st === 'waiting' || st === 'turn_on') && A.pending) { const p = A.pending; return `${st === 'turn_on' ? 'Zet hem aan op het paneel, het programma volgt vanzelf' : p.seen ? 'Tik op ▶︎ op het paneel' : 'Wordt verzonden. Tik op ▶︎ zodra het op het paneel knippert'}: ${p.label || 'handmatige stand'}${names[p.zone] ? ', ' + names[p.zone] : ''}${p.minutes ? ', ' + p.minutes + ' min' : ''}`; }
+        if (st === 'cooking') { const n = Object.values(Z).filter(z => z.state === 'active').length; return (n === 1 ? 'Actieve zones: 1' : `Actieve zones: ${n}`) + Object.keys(Z).filter(k => Z[k].state === 'active' && clock(k)).map(k => `, ${names[k]} nog ${clock(k)}`).join('') + '. Uitzetten kan alleen op het paneel'; }
+        const hot = Object.values(Z).some(z => z.state === 'residuelheat');
+        if (st === 'ready' && Z['120'] && Z['120'].state !== 'notselectable') return 'De linkerzones zijn gekoppeld. Splits ze op het paneel.';
+        if (st === 'off' || st === 'ready') return hot ? 'Pas op, de kookplaat is nog heet' : 'Kies een zone en een programma';
+        return 'Controleer of de kookplaat stroom en wifi heeft'; ]]]
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        card:
+        - padding: 12px 14px
+        - box-shadow: none
+        - border: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+        - background: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''rgba(255,208,63,.14)'' : ''var(--ha-card-background, var(--card-background-color))''; ]]]'
+        grid:
+        - grid-template-areas: '"i n" "i l"'
+        - grid-template-columns: 44px minmax(0,1fr)
+        - column-gap: 12px
+        icon:
+        - width: 32px
+        - height: 32px
+        - color: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {ready:''#5DD39E'', turn_on:''#FFD03F'', waiting:''#FFD03F'', cooking:''#FF9A3D''}[st] || ''var(--secondary-text-color)''; ]]]'
+        name:
+        - justify-self: start
+        - font-size: 17px
+        - font-weight: 600
+        label:
+        - justify-self: start
+        - text-align: start
+        - white-space: normal
+        - font-size: 13px
+        - opacity: 0.8
+    - type: custom:button-card
+      template: hob_base
+      update_timer: 1s
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        card:
+        - padding: 14px
+        - background: 'linear-gradient(160deg, #15181c, #07080a)'
+        - border: 1px solid rgba(255,255,255,.16)
+        - border-radius: 20px
+        - box-shadow: none
+        - cursor: default
+        - overflow: hidden
+        grid:
+        - grid-template-areas: '"rl rr" "fl fr"'
+        - grid-template-columns: 1fr 1fr
+        - grid-template-rows: auto auto
+        - column-gap: 14px
+        custom_fields:
+          rl:
+          - width: 100%
+          - position: relative
+          - z-index: |-
+              [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+              const pz = A.pending ? A.pending.zone : null;
+              const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return merged ? 1 : 0; ]]]
+          - overflow: visible
+          rr:
+          - width: 100%
+          fl:
+          - width: 100%
+          fr:
+          - width: 100%
+          join:
+          - position: absolute
+          - z-index: 2
+          - top: |-
+              [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+              const pz = A.pending ? A.pending.zone : null;
+              const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Heel links' || (hobJoined && !['Linksvoor', 'Linksachter'].includes(zsel)))); return merged ? '266px' : '147px'; ]]]
+          - left: calc(14px + (100% - 42px) / 4)
+          - transform: translateX(-50%)
+      custom_fields:
+        rl:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 200
+              name: Linksachter
+        rr:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 300
+              name: Rechtsachter
+        fl:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 100
+              name: Linksvoor
+        fr:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 400
+              name: Rechtsvoor
+        join:
+          card:
+            type: custom:button-card
+            template: hob_join
+    - type: heading
+      heading: Timer (minuten)
+      heading_style: subtitle
+    - type: grid
+      columns: 8
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 0
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 3
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 5
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 8
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 10
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 15
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 20
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 30
+      grid_options:
+        columns: 12
+        rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Programma’s
+      icon: mdi:chef-hat
+      heading_style: title
+    - type: custom:button-card
+      template: hob_base
+      show_name: true
+      show_icon: true
+      show_label: true
+      icon: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''mdi:power-standby'', ready:''mdi:check-circle-outline'', turn_on:''mdi:power'', waiting:''mdi:gesture-tap'', cooking:''mdi:fire''}[st] || ''mdi:lan-disconnect''; ]]]'
+      name: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''De kookplaat is uit'', ready:''Klaar'', turn_on:''Zet de kookplaat aan'', waiting:''Bevestig op de kookplaat'', cooking:''Bezig met koken''}[st] || ''De kookplaat is niet verbonden''; ]]]'
+      update_timer: 1s
+      label: |-
+        [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const clock = id => {
+          const t = (Z[id] || {}).timer;
+          if (!t) return '';
+          const passed = t.counting ? Math.min(6, Math.max(0, (Date.now() - new Date(t.since)) / 1000)) : 0;
+          const s = Math.max(0, Math.round(t.seconds - passed)), h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0');
+          return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+        };
+        const names = {100:'linksvoor', 120:'heel links', 200:'linksachter', 300:'rechtsachter', 400:'rechtsvoor'};
+        if (A.error) return A.error;
+        if (A.child_lock) return 'Hij is vergrendeld (kinderslot)';
+        if ((st === 'waiting' || st === 'turn_on') && A.pending) { const p = A.pending; return `${st === 'turn_on' ? 'Zet hem aan op het paneel, het programma volgt vanzelf' : p.seen ? 'Tik op ▶︎ op het paneel' : 'Wordt verzonden. Tik op ▶︎ zodra het op het paneel knippert'}: ${p.label || 'handmatige stand'}${names[p.zone] ? ', ' + names[p.zone] : ''}${p.minutes ? ', ' + p.minutes + ' min' : ''}`; }
+        if (st === 'cooking') { const n = Object.values(Z).filter(z => z.state === 'active').length; return (n === 1 ? 'Actieve zones: 1' : `Actieve zones: ${n}`) + Object.keys(Z).filter(k => Z[k].state === 'active' && clock(k)).map(k => `, ${names[k]} nog ${clock(k)}`).join('') + '. Uitzetten kan alleen op het paneel'; }
+        const hot = Object.values(Z).some(z => z.state === 'residuelheat');
+        if (st === 'ready' && Z['120'] && Z['120'].state !== 'notselectable') return 'De linkerzones zijn gekoppeld. Splits ze op het paneel.';
+        if (st === 'off' || st === 'ready') return hot ? 'Pas op, de kookplaat is nog heet' : 'Kies een zone en een programma';
+        return 'Controleer of de kookplaat stroom en wifi heeft'; ]]]
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        card:
+        - padding: 12px 14px
+        - box-shadow: none
+        - border: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+        - background: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''rgba(255,208,63,.14)'' : ''var(--ha-card-background, var(--card-background-color))''; ]]]'
+        grid:
+        - grid-template-areas: '"i n" "i l"'
+        - grid-template-columns: 44px minmax(0,1fr)
+        - column-gap: 12px
+        icon:
+        - width: 32px
+        - height: 32px
+        - color: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {ready:''#5DD39E'', turn_on:''#FFD03F'', waiting:''#FFD03F'', cooking:''#FF9A3D''}[st] || ''var(--secondary-text-color)''; ]]]'
+        name:
+        - justify-self: start
+        - font-size: 17px
+        - font-weight: 600
+        label:
+        - justify-self: start
+        - text-align: start
+        - white-space: normal
+        - font-size: 13px
+        - opacity: 0.8
+      visibility:
+      - condition: state
+        entity: sensor.hob_programs
+        state:
+        - waiting
+        - turn_on
+      - condition: screen
+        media_query: '(max-width: 767px)'
+    - type: grid
+      columns: 4
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:egg-fried
+        variables:
+          cat: Eieren
+          color: '#FFD03F'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:food-steak
+        variables:
+          cat: Vlees
+          color: '#FF7B6B'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:food-drumstick
+        variables:
+          cat: Kip en gehakt
+          color: '#FFB56E'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:fish
+        variables:
+          cat: Vis
+          color: '#5DB7FF'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:carrot
+        variables:
+          cat: Groenten en aardappelen
+          color: '#7ED67E'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:pot-mix
+        variables:
+          cat: Sauzen en smelten
+          color: '#D7A6FF'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:bread-slice
+        variables:
+          cat: Deeg en meer
+          color: '#F2C48D'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:tune-variant
+        variables:
+          cat: Handmatig
+          color: '#C9D3DC'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Spiegeleieren (boter)
+        label: 140 °C
+        icon: mdi:egg-fried
+        variables:
+          program: friedeggsinbutter
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Spiegeleieren (olie)
+        label: 180 °C
+        icon: mdi:egg-fried
+        variables:
+          program: friedeggsinoil
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Roerei
+        label: 140 °C
+        icon: mdi:egg
+        variables:
+          program: scrambledeggs
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Omelet
+        label: 140 °C
+        icon: mdi:egg
+        variables:
+          program: omelettes
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Eieren
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Biefstuk, rare
+        label: 220 °C
+        icon: mdi:food-steak
+        variables:
+          program: steaksrare
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Biefstuk, medium
+        label: 200 °C
+        icon: mdi:food-steak
+        variables:
+          program: steaksmedium
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Biefstuk, doorbakken
+        label: 180 °C
+        icon: mdi:food-steak
+        variables:
+          program: steakswelldone
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Ribeye, rare
+        label: 200 °C
+        icon: mdi:food-steak
+        variables:
+          program: ribeyerare
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Ribeye, medium
+        label: 180 °C
+        icon: mdi:food-steak
+        variables:
+          program: ribeyemedium
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Filet
+        label: 180 °C
+        icon: mdi:food-steak
+        variables:
+          program: fillet
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Karbonade
+        label: 160 °C
+        icon: mdi:food-steak
+        variables:
+          program: chop
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Schnitzel, naturel
+        label: 160 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: escalope
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Schnitzel, gepaneerd
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: escalopebreaded
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Wiener schnitzel
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: vienneseschnitzel
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Reepjes vlees
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: stripsofmeat
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Spiesjes
+        label: 160 °C
+        icon: mdi:grill
+        variables:
+          program: skewers
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Vlees
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Kipfilet
+        label: 160 °C
+        icon: mdi:food-drumstick
+        variables:
+          program: poultrybreast
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kipnuggets (diepvries)
+        label: 180 °C
+        icon: mdi:food-drumstick
+        variables:
+          program: chickennuggetsfrozen
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Hamburgers
+        label: 160 °C
+        icon: mdi:hamburger
+        variables:
+          program: hamburgers
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gehaktballen
+        label: 160 °C
+        icon: mdi:circle-multiple
+        variables:
+          program: fryingmeatballs
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gehakt
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: mincedmeat
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Spek
+        label: 160 °C
+        icon: mdi:pig-variant
+        variables:
+          program: bacon
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Verse worst
+        label: 160 °C
+        icon: mdi:sausage
+        variables:
+          program: fryingrawsausages
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Voorgekookte worst
+        label: 160 °C
+        icon: mdi:sausage
+        variables:
+          program: fryingpreboiledsausages
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Kip en gehakt
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Visfilet, naturel
+        label: 180 °C
+        icon: mdi:fish
+        variables:
+          program: fishfilletplain
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Visfilet, gepaneerd
+        label: 180 °C
+        icon: mdi:fish
+        variables:
+          program: fishfilletbreaded
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Hele vis
+        label: 160 °C
+        icon: mdi:fish
+        variables:
+          program: fryingfishwhole
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Vissticks (diepvries)
+        label: 180 °C
+        icon: mdi:snowflake
+        variables:
+          program: fishfingersfrozen
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sardines
+        label: 180 °C
+        icon: mdi:fish
+        variables:
+          program: sardines
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Inktvis
+        label: 180 °C
+        icon: mdi:jellyfish
+        variables:
+          program: squid
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Garnalen
+        label: 180 °C
+        icon: mdi:fishbowl
+        variables:
+          program: prawns
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Mosselen
+        label: 110 °C
+        icon: mdi:fishbowl
+        variables:
+          program: mussels
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Vis
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Zelfgemaakte friet
+        label: 180 °C
+        icon: mdi:french-fries
+        variables:
+          program: frenchfriesmadefromrawpotatoes
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Friet (diepvries)
+        label: 200 °C
+        icon: mdi:french-fries
+        variables:
+          program: fryingfrenchfriesfrozen
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gebakken gekookte aardappelen
+        label: 180 °C
+        icon: mdi:food-variant
+        variables:
+          program: fryingpotatoesboiledintheirskin
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Aardappelkoekjes
+        label: 200 °C
+        icon: mdi:cookie
+        variables:
+          program: potatopancakes
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Groene asperges
+        label: 160 °C
+        icon: mdi:sprout
+        variables:
+          program: fryinggreenasparagus
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Champignons
+        label: 180 °C
+        icon: mdi:mushroom
+        variables:
+          program: mushrooms
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Paprika
+        label: 160 °C
+        icon: mdi:chili-mild
+        variables:
+          program: peppers
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Knoflook
+        label: 140 °C
+        icon: mdi:seed-outline
+        variables:
+          program: garlic
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Uienringen
+        label: 180 °C
+        icon: mdi:circle-double
+        variables:
+          program: onionrings
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gestoofde groenten
+        label: 120 °C
+        icon: mdi:carrot
+        variables:
+          program: sauteingvegetablesinoil
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Groentetempura
+        label: 180 °C
+        icon: mdi:carrot
+        variables:
+          program: tempuravegetables
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Tomatensaus met groenten
+        label: 120 °C
+        icon: mdi:pot-mix
+        variables:
+          program: tomatosaucewithvegetables
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Roerbakgroenten (diepvries)
+        label: 160 °C
+        icon: mdi:snowflake
+        variables:
+          program: stirfriesfrozen
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Groenten en aardappelen
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Bechamelsaus
+        label: 110 °C
+        icon: mdi:pot-mix
+        variables:
+          program: bechamelsauce
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kaassaus
+        label: 110 °C
+        icon: mdi:cheese
+        variables:
+          program: cheesesauce
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Roomsaus
+        label: 110 °C
+        icon: mdi:pot-mix
+        variables:
+          program: creamsauce
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Saus inkoken
+        label: 110 °C
+        icon: mdi:pot-steam
+        variables:
+          program: reducingsauces
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Zoete sauzen
+        label: 110 °C
+        icon: mdi:pot-mix
+        variables:
+          program: sweetsauces
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Boter smelten
+        label: 70 °C
+        icon: mdi:cube-outline
+        variables:
+          program: meltingbutter
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kaas smelten
+        label: 70 °C
+        icon: mdi:cheese
+        variables:
+          program: meltingcheese
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Chocolade smelten
+        label: 70 °C
+        icon: mdi:candy
+        variables:
+          program: meltingchocolate
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Fondue
+        label: 70 °C
+        icon: mdi:pot
+        variables:
+          program: fondue
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Sauzen en smelten
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Pannenkoeken
+        label: 180 °C
+        icon: mdi:layers-triple
+        variables:
+          program: pancakes
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Wentelteefjes
+        label: 160 °C
+        icon: mdi:bread-slice
+        variables:
+          program: frenchtoast
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Brood roosteren
+        label: 200 °C
+        icon: mdi:toaster
+        variables:
+          program: toastingbread
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Croutons
+        label: 160 °C
+        icon: mdi:bread-slice
+        variables:
+          program: fryingcroutons
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Noten roosteren
+        label: 180 °C
+        icon: mdi:peanut
+        variables:
+          program: toastingnuts
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gebakken camembert
+        label: 180 °C
+        icon: mdi:cheese
+        variables:
+          program: fryingcamembert
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gebakken dumplings
+        label: 200 °C
+        icon: mdi:food-croissant
+        variables:
+          program: dumplings
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Loempia’s (diepvries)
+        label: 180 °C
+        icon: mdi:snowflake
+        variables:
+          program: springrollsfrozen
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Gedroogde kant-en-klaarmaaltijden
+        label: 110 °C
+        icon: mdi:package-variant
+        variables:
+          program: driedreadymeals
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Deeg en meer
+    - type: heading
+      heading: Vermogen
+      heading_style: subtitle
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_select.hob_zone
+          state:
+          - Rechtsachter
+          - Rechtsvoor
+        - condition: state
+          entity: input_select.hob_category
+          state: Handmatig
+    - type: grid
+      columns: 6
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_power
+        name: Warm
+        variables:
+          level: keepwarm
+      - type: custom:button-card
+        template: hob_power
+        name: '1'
+        variables:
+          level: '10'
+      - type: custom:button-card
+        template: hob_power
+        name: '1.5'
+        variables:
+          level: '15'
+      - type: custom:button-card
+        template: hob_power
+        name: '2'
+        variables:
+          level: '20'
+      - type: custom:button-card
+        template: hob_power
+        name: '2.5'
+        variables:
+          level: '25'
+      - type: custom:button-card
+        template: hob_power
+        name: '3'
+        variables:
+          level: '30'
+      - type: custom:button-card
+        template: hob_power
+        name: '3.5'
+        variables:
+          level: '35'
+      - type: custom:button-card
+        template: hob_power
+        name: '4'
+        variables:
+          level: '40'
+      - type: custom:button-card
+        template: hob_power
+        name: '4.5'
+        variables:
+          level: '45'
+      - type: custom:button-card
+        template: hob_power
+        name: '5'
+        variables:
+          level: '50'
+      - type: custom:button-card
+        template: hob_power
+        name: '5.5'
+        variables:
+          level: '55'
+      - type: custom:button-card
+        template: hob_power
+        name: '6'
+        variables:
+          level: '60'
+      - type: custom:button-card
+        template: hob_power
+        name: '6.5'
+        variables:
+          level: '65'
+      - type: custom:button-card
+        template: hob_power
+        name: '7'
+        variables:
+          level: '70'
+      - type: custom:button-card
+        template: hob_power
+        name: '7.5'
+        variables:
+          level: '75'
+      - type: custom:button-card
+        template: hob_power
+        name: '8'
+        variables:
+          level: '80'
+      - type: custom:button-card
+        template: hob_power
+        name: '8.5'
+        variables:
+          level: '85'
+      - type: custom:button-card
+        template: hob_power
+        name: '9'
+        variables:
+          level: '90'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_select.hob_zone
+          state:
+          - Rechtsachter
+          - Rechtsvoor
+        - condition: state
+          entity: input_select.hob_category
+          state: Handmatig
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_boost
+        name: Boost
+        label: Water en pannen
+        show_entity_picture: true
+        entity_picture: data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23FF5B4D%22%20d%3D%22M4.5%2011h15v7.4a2.6%202.6%200%200%201-2.6%202.6H7.1a2.6%202.6%200%200%201-2.6-2.6z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF5B4D%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20d%3D%22M1.8%2013.6h2.7M19.5%2013.6h2.7%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF5B4D%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20d%3D%22M8%208.4c-1.3-1.7%201.3-3%200-4.9M12%208.4c-1.3-1.7%201.3-3%200-4.9M16%208.4c-1.3-1.7%201.3-3%200-4.9%22/%3E%3C/svg%3E
+        variables:
+          level: boost2
+          color: '#FF5B4D'
+      - type: custom:button-card
+        template: hob_boost
+        name: Pan Boost
+        label: Koekenpan snel heet
+        show_entity_picture: true
+        entity_picture: data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23FF9A3D%22%20d%3D%22M1.5%2012.5h14l-1.3%204.6a2.4%202.4%200%200%201-2.3%201.7H5.1a2.4%202.4%200%200%201-2.3-1.7z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF9A3D%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20d%3D%22M15%2013.7l7.3-2.4%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF9A3D%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20d%3D%22M5.6%209.5c-1.2-1.5%201.2-2.6%200-4.2M10.4%209.5c-1.2-1.5%201.2-2.6%200-4.2%22/%3E%3C/svg%3E
+        variables:
+          level: boost1
+          color: '#FF9A3D'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_select.hob_zone
+          state:
+          - Rechtsachter
+          - Rechtsvoor
+        - condition: state
+          entity: input_select.hob_category
+          state: Handmatig
+    - type: heading
+      heading: De sensor houdt de pan op temperatuur
+      heading_style: subtitle
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Handmatig
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: 70 °C
+        label: Smelten
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '70'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 110 °C
+        label: Sauzen
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '110'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 140 °C
+        label: Eieren, omelet
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '140'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 160 °C
+        label: Zacht bakken
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '160'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 180 °C
+        label: Bakken
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '180'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 200 °C
+        label: Heet bakken
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '200'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 220 °C
+        label: Biefstuk
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '220'
+          color: '#5DB7FF'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Linksvoor
+        - Linksachter
+        - Heel links
+      - condition: state
+        entity: input_select.hob_category
+        state: Handmatig

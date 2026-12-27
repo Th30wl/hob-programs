@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Stuurt kookprogramma’s naar de kookplaat die via Home Connect Local is verbonden.",
+        "data": {
+          "language": "Taal"
+        },
+        "data_description": {
+          "language": "Taal van de gerechten en meldingen."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Taal"
+        },
+        "data_description": {
+          "language": "Taal van de gerechten en meldingen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Zelfde als Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "De kookplaat is uit",
+          "ready": "Klaar",
+          "turn_on": "Zet de kookplaat aan",
+          "waiting": "Bevestig op de kookplaat",
+          "cooking": "Bezig met koken"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Programma verzenden",
+      "description": "Stuurt een programma naar de kookplaat, of bewaart het twee minuten tot de kookplaat aan staat. Verwarmen begint pas nadat op de startknop van de kookplaat is getikt.",
+      "fields": {
+        "program": {
+          "name": "Programma",
+          "description": "Een gerecht zoals pancakes, power of sensor voor een handmatige stand, of keep voor het programma dat links draait."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "100 linksvoor, 120 heel links, 200 linksachter, 300 rechtsachter, 400 rechtsvoor."
+        },
+        "minutes": {
+          "name": "Timer",
+          "description": "Schakelt de zone na zoveel minuten uit. 0 betekent geen timer."
+        },
+        "level": {
+          "name": "Stand",
+          "description": "Pantemperatuur (70 tot 220) voor een gerecht of sensor, vermogensstand (keepwarm, 10 tot 90, boost1, boost2) voor power."
+        }
+      }
+    }
+  }
+}

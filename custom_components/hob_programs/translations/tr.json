@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Home Connect Local ile bağlanan ocağa pişirme programları gönderir.",
+        "data": {
+          "language": "Dil"
+        },
+        "data_description": {
+          "language": "Yemek adlarının ve mesajların dili."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Dil"
+        },
+        "data_description": {
+          "language": "Yemek adlarının ve mesajların dili."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Home Assistant ile aynı",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Ocak kapalı",
+          "ready": "Hazır",
+          "turn_on": "Ocağı aç",
+          "waiting": "Ocakta onayla",
+          "cooking": "Pişiyor"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Program gönder",
+      "description": "Ocağa program gönderir veya ocak açılana kadar iki dakika bekletir. Isıtma ancak ocaktaki başlat düğmesine dokununca başlar.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "pancakes gibi bir yemek, manuel seviye için power veya sensor, sol tarafta çalışan program için keep."
+        },
+        "zone": {
+          "name": "Bölge",
+          "description": "100 sol ön, 120 tüm sol, 200 sol arka, 300 sağ arka, 400 sağ ön."
+        },
+        "minutes": {
+          "name": "Zamanlayıcı",
+          "description": "Bölgeyi bu kadar dakika sonra kapatır. 0, zamanlayıcı yok demektir."
+        },
+        "level": {
+          "name": "Seviye",
+          "description": "Yemek veya sensor için tava sıcaklığı (70 ile 220 arası), power için güç seviyesi (keepwarm, 10 ile 90 arası, boost1, boost2)."
+        }
+      }
+    }
+  }
+}

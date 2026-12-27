@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Envoie des programmes de cuisson à la table connectée par Home Connect Local.",
+        "data": {
+          "language": "Langue"
+        },
+        "data_description": {
+          "language": "Langue des plats et des messages."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Langue"
+        },
+        "data_description": {
+          "language": "Langue des plats et des messages."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Comme Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "La table de cuisson est éteinte",
+          "ready": "Prête",
+          "turn_on": "Allumez la table de cuisson",
+          "waiting": "Confirmez sur la table",
+          "cooking": "Cuisson en cours"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Envoyer un programme",
+      "description": "Envoie un programme à la table de cuisson, ou le garde deux minutes jusqu’à ce qu’elle soit allumée. La chauffe commence seulement après un appui sur la touche de démarrage de la table.",
+      "fields": {
+        "program": {
+          "name": "Programme",
+          "description": "Un plat comme pancakes, power ou sensor pour un niveau manuel, ou keep pour le programme en cours à gauche."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "100 avant gauche, 120 toute la gauche, 200 arrière gauche, 300 arrière droite, 400 avant droite."
+        },
+        "minutes": {
+          "name": "Minuteur",
+          "description": "Éteint la zone après ce nombre de minutes. 0 signifie sans minuteur."
+        },
+        "level": {
+          "name": "Niveau",
+          "description": "Température de la poêle (70 à 220) pour un plat ou sensor, niveau de puissance (keepwarm, 10 à 90, boost1, boost2) pour power."
+        }
+      }
+    }
+  }
+}

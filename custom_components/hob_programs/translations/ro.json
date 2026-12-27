@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Trimite programe de gătit la plita conectată prin Home Connect Local.",
+        "data": {
+          "language": "Limbă"
+        },
+        "data_description": {
+          "language": "Limba felurilor de mâncare și a mesajelor."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Limbă"
+        },
+        "data_description": {
+          "language": "Limba felurilor de mâncare și a mesajelor."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Ca în Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Plita este oprită",
+          "ready": "Pregătită",
+          "turn_on": "Pornește plita",
+          "waiting": "Confirmă pe plită",
+          "cooking": "Se gătește"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Trimite programul",
+      "description": "Trimite un program la plită sau îl păstrează două minute până când plita este pornită. Încălzirea începe doar după atingerea butonului de pornire de pe plită.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Un fel de mâncare, de exemplu pancakes, power sau sensor pentru un nivel manual, ori keep pentru programul care rulează în stânga."
+        },
+        "zone": {
+          "name": "Zonă",
+          "description": "100 stânga față, 120 toată stânga, 200 stânga spate, 300 dreapta spate, 400 dreapta față."
+        },
+        "minutes": {
+          "name": "Temporizator",
+          "description": "Oprește zona după atâtea minute. 0 înseamnă fără temporizator."
+        },
+        "level": {
+          "name": "Nivel",
+          "description": "Temperatura tigăii (70 până la 220) pentru un fel de mâncare sau sensor, nivelul de putere (keepwarm, 10 până la 90, boost1, boost2) pentru power."
+        }
+      }
+    }
+  }
+}

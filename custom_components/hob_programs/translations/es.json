@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Envía programas de cocción a la placa conectada mediante Home Connect Local.",
+        "data": {
+          "language": "Idioma"
+        },
+        "data_description": {
+          "language": "Idioma de los platos y los mensajes."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Idioma"
+        },
+        "data_description": {
+          "language": "Idioma de los platos y los mensajes."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Igual que Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "La placa está apagada",
+          "ready": "Lista",
+          "turn_on": "Enciende la placa",
+          "waiting": "Confirma en la placa",
+          "cooking": "Cocinando"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Enviar programa",
+      "description": "Envía un programa a la placa o lo guarda dos minutos hasta que se encienda. Solo calienta después de tocar el botón de inicio en la placa.",
+      "fields": {
+        "program": {
+          "name": "Programa",
+          "description": "Un plato como pancakes, power o sensor para un nivel manual, o keep para el programa que está en marcha a la izquierda."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "100 delantera izquierda, 120 toda la izquierda, 200 trasera izquierda, 300 trasera derecha, 400 delantera derecha."
+        },
+        "minutes": {
+          "name": "Temporizador",
+          "description": "Apaga la zona después de estos minutos. 0 significa sin temporizador."
+        },
+        "level": {
+          "name": "Nivel",
+          "description": "Temperatura de la sartén (70 a 220) para un plato o sensor, nivel de potencia (keepwarm, 10 a 90, boost1, boost2) para power."
+        }
+      }
+    }
+  }
+}

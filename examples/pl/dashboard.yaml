@@ -1,0 +1,1613 @@
+# Paste all of this into the raw configuration editor of a new dashboard.
+title: Hob Programs
+button_card_templates:
+  hob_base:
+    show_name: false
+    show_icon: false
+    show_state: false
+    triggers_update:
+    - sensor.hob_programs
+    - input_select.hob_zone
+    - input_number.hob_timer
+    - input_select.hob_category
+    tap_action:
+      action: none
+    hold_action:
+      action: none
+  hob_zone:
+    template: hob_base
+    update_timer: 1s
+    tap_action:
+      action: perform-action
+      perform_action: input_select.select_option
+      target:
+        entity_id: input_select.hob_zone
+      data:
+        option: |-
+          [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+          const pz = A.pending ? A.pending.zone : null;
+          const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return merged && variables.zone === 200 ? 'Cała lewa strona' : variables.name; ]]]
+    styles:
+      card:
+      - background: none
+      - border: none
+      - box-shadow: none
+      - padding: '0'
+      - height: '[[[ return ''148px''; ]]]'
+      - overflow: visible
+      grid:
+      - grid-template-areas: '"body"'
+      - grid-template-columns: 100%
+      - grid-template-rows: 100%
+      custom_fields:
+        body:
+        - width: 100%
+        - height: 100%
+        - overflow: visible
+    custom_fields:
+      body: |-
+        [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const clock = id => {
+          const t = (Z[id] || {}).timer;
+          if (!t) return '';
+          const passed = t.counting ? Math.min(6, Math.max(0, (Date.now() - new Date(t.since)) / 1000)) : 0;
+          const s = Math.max(0, Math.round(t.seconds - passed)), h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0');
+          return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+        };
+        const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+        const pz = A.pending ? A.pending.zone : null;
+        const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel))));
+        const me = variables.zone, joined = merged && (me === 100 || me === 200);
+        if (joined && me === 100) return '';
+        const half = [Z['100'] || {}, Z['200'] || {}];
+        let z = joined ? both : (Z[me] || {});
+        const run = half.find(h => h.state === 'active');
+        if (joined && !hobJoined) z = run ? {...run} : {...both, state: half.some(h => h.state === 'residuelheat') ? 'residuelheat' : half[0].state ? 'off' : undefined};
+        if (!joined && hobJoined && z.state === 'notselectable') z = {...z, state: 'off'};
+        const pend = A.pending && (A.pending.zone === me || (joined && [100, 120, 200].includes(A.pending.zone)));
+        const target = zsel === (joined ? 'Cała lewa strona' : variables.name);
+
+        const round = me === 300 || me === 400, size = me === 300 ? 112 : 138;
+        const names = {keepwarm: 'Ciepło', boost1: 'Pan Boost', boost2: 'Boost'};
+        let big = '', small = '', color = 'rgba(255,255,255,.45)', fill = 'rgba(255,255,255,.03)', line = 'rgba(255,255,255,.22)';
+        if (pend && z.state !== 'active') {
+          big = st === 'turn_on' ? '⏻' : '▶︎'; small = st === 'turn_on' ? 'Włącz płytę' : 'Potwierdź na panelu'; color = '#FFD03F'; fill = 'rgba(255,208,63,.14)'; line = '#FFD03F';
+        } else if (z.state === 'active') {
+          color = '#FF9A3D'; fill = 'radial-gradient(circle, rgba(255,110,50,.42), rgba(255,110,50,.12))'; line = '#FF7A3D';
+          const p = z.power;
+          big = z.target ? z.target + '°' : (names[p] || (p && p !== 'off' ? String(Number(p) / 10) : 'Włączone'));
+          small = pend ? 'Potwierdź zmianę ▶︎' : (z.label || (z.target ? 'Czujnik' : 'Moc'));
+          if (pend) line = '#FFD03F';
+        } else if (z.state === 'residuelheat') {
+          big = 'H'; small = 'Jeszcze gorące'; color = '#FF5B4D'; fill = 'rgba(255,70,60,.12)'; line = 'rgba(255,91,77,.7)';
+        } else if (z.state === 'notselectable' || !z.state) { small = 'Niedostępne'; } else { small = 'Wolne'; }
+        const time = z.state === 'active' ? clock(!joined ? me : hobJoined ? 120 : run === half[0] ? 100 : 200) : '';
+        const left = time ? `<div style="display:flex;align-items:center;gap:4px;font-size:18px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;margin-top:2px"><ha-icon icon="mdi:timer-outline" style="--mdc-icon-size:16px;opacity:.8"></ha-icon>${time}</div>` : '';
+        const now = z.state === 'active' && !pend && z.temperature ? `<div style="font-size:12px;opacity:.75">teraz ${Math.round(z.temperature)}°</div>` : '';
+        const box = round ? `width:${size}px;height:${size}px;border-radius:50%` : `width:100%;height:${joined ? 286 : 138}px;border-radius:18px`;
+        const ring = target ? 'box-shadow:0 0 0 3px #5DB7FF' : '';
+        const tag = target ? '<div style="position:absolute;top:' + (me === 100 ? 19 : 8) + 'px;left:0;right:0;font-size:11px;color:#5DB7FF;font-weight:600">Wybrane</div>' : '';
+        return `<div style="height:${joined ? 296 : 148}px;display:flex;align-items:center;justify-content:center"><div style="position:relative;box-sizing:border-box;${box};${ring};border:2px solid ${line};background:${fill};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:${color};white-space:normal;line-height:1.2">${tag}${big ? `<div style="font-size:${big.length > 6 ? 20 : 30}px;font-weight:700;line-height:1.1">${big}</div>` : ''}<div style="font-size:12px;padding:0 8px;text-align:center">${small}</div>${left}${now}</div></div>`;
+         ]]]
+  hob_join:
+    template: hob_base
+    update_timer: 1s
+    show_name: true
+    show_icon: true
+    icon: |-
+      [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+      const pz = A.pending ? A.pending.zone : null;
+      const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return merged ? 'mdi:link-variant-off' : 'mdi:link-variant'; ]]]
+    name: |-
+      [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+      const pz = A.pending ? A.pending.zone : null;
+      const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return merged ? 'Rozdziel' : 'Połącz'; ]]]
+    tap_action:
+      action: perform-action
+      perform_action: script.hob_join_left
+      data:
+        join: |-
+          [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+          const pz = A.pending ? A.pending.zone : null;
+          const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return !merged; ]]]
+    styles:
+      card:
+      - height: 30px
+      - width: 104px
+      - padding: 0 10px
+      - border-radius: 15px
+      - box-shadow: none
+      - background: '#1d2126'
+      - border: 1px solid rgba(255,255,255,.3)
+      - display: |-
+          [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+          const pz = A.pending ? A.pending.zone : null;
+          const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return A.pending || (hobJoined && both.state !== 'active') ? 'none' : 'flex'; ]]]
+      grid:
+      - grid-template-areas: '"i n"'
+      - grid-template-columns: 18px min-content
+      - justify-content: center
+      - column-gap: 6px
+      icon:
+      - width: 18px
+      - height: 18px
+      - color: '#5DB7FF'
+      name:
+      - font-size: 12px
+      - color: '#fff'
+  hob_chip:
+    template: hob_base
+    show_name: true
+    styles:
+      card:
+      - height: 40px
+      - padding: 0 2px
+      - border-radius: 12px
+      - box-shadow: none
+      - border: '[[[ return variables.on ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+      - background: '[[[ return variables.on ? ''rgba(255,208,63,.16)'' : ''none''; ]]]'
+      name:
+      - font-size: 13px
+      - font-weight: '[[[ return variables.on ? 600 : 400; ]]]'
+  hob_timer:
+    template: hob_chip
+    name: '[[[ return variables.min ? String(variables.min) : ''Brak''; ]]]'
+    variables:
+      'on': '[[[ return states[''input_number.hob_timer''] && Number(states[''input_number.hob_timer''].state) === variables.min; ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: input_number.set_value
+      target:
+        entity_id: input_number.hob_timer
+      data:
+        value: '[[[ return variables.min; ]]]'
+    hold_action:
+      action: more-info
+      entity: input_number.hob_timer
+  hob_cat:
+    template: hob_chip
+    show_icon: true
+    variables:
+      'on': '[[[ return states[''input_select.hob_category''] && states[''input_select.hob_category''].state === variables.cat; ]]]'
+    name: '[[[ return variables.cat; ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: input_select.select_option
+      target:
+        entity_id: input_select.hob_category
+      data:
+        option: '[[[ return variables.cat; ]]]'
+    styles:
+      card:
+      - height: 74px
+      - padding: 8px 4px 6px
+      grid:
+      - grid-template-rows: 1fr min-content
+      icon:
+      - width: 26px
+      - height: 26px
+      - color: '[[[ return variables.color; ]]]'
+      name:
+      - font-size: 12px
+      - white-space: normal
+      - line-height: '1.15'
+  hob_power:
+    template: hob_chip
+    variables:
+      'on': '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; const lv = variables.level; if (A.pending) return A.pending.program === ''power'' && String(A.pending.level) === lv; const id = {''Lewe przednie'':''100'',''Lewe tylne'':''200'',''Cała lewa strona'':''120'',''Prawe tylne'':''300'',''Prawe przednie'':''400''}[(states[''input_select.hob_zone''] || {}).state]; const z = Z[id] || {}; return z.state === ''active'' && !z.target && z.power === lv; ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: script.hob_start_program
+      data:
+        program: power
+        level: '[[[ return variables.level; ]]]'
+    styles:
+      card:
+      - height: 52px
+      - opacity: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''unavailable'' || st === ''unknown'' ? 0.4 : 1; ]]]'
+      name:
+      - font-size: 15px
+      - white-space: normal
+      - line-height: '1.1'
+  hob_boost:
+    template: hob_power
+    show_icon: true
+    show_label: true
+    styles:
+      card:
+      - height: 64px
+      - padding: 6px 12px
+      - border-radius: 14px
+      - border: '[[[ return variables.on ? ''2px solid #FFD03F'' : ''1px solid '' + variables.color; ]]]'
+      - background: '[[[ return `linear-gradient(120deg, ${variables.color}59, ${variables.color}1f)`; ]]]'
+      grid:
+      - grid-template-areas: '"i n" "i l"'
+      - grid-template-columns: 38px minmax(0, 1fr)
+      - grid-template-rows: auto auto
+      - align-content: center
+      - column-gap: 8px
+      img_cell:
+      - height: 30px
+      - min-height: 30px
+      icon:
+      - width: 30px
+      - height: 30px
+      - color: '[[[ return variables.color; ]]]'
+      entity_picture:
+      - width: 32px
+      - height: 32px
+      - border-radius: '0'
+      name:
+      - justify-self: start
+      - font-size: 16px
+      - font-weight: 700
+      label:
+      - justify-self: start
+      - font-size: 12px
+      - opacity: 0.8
+  hob_dish:
+    template: hob_base
+    show_name: true
+    show_icon: true
+    show_label: true
+    variables:
+      level: ''
+      sensor: true
+      'on': '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; const k = variables.program, lv = String(variables.level || ''''); if (A.pending && A.pending.program === k && (!lv || String(A.pending.level) === lv)) return true; return Object.values(Z).some(z => z.state === ''active'' && z.program === k && (!lv || z.power === lv || String(z.target) === lv)); ]]]'
+      blocked: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; const zs = states[''input_select.hob_zone'']; return st === ''unavailable'' || st === ''unknown'' || (variables.sensor && zs && [''Prawe tylne'', ''Prawe przednie''].includes(zs.state)); ]]]'
+    tap_action:
+      action: perform-action
+      perform_action: script.hob_start_program
+      data:
+        program: '[[[ return variables.program; ]]]'
+        level: '[[[ return variables.level; ]]]'
+    styles:
+      card:
+      - height: 60px
+      - padding: 6px 10px
+      - border-radius: 14px
+      - box-shadow: none
+      - opacity: '[[[ return variables.blocked ? 0.4 : 1; ]]]'
+      - border: '[[[ return variables.on ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+      grid:
+      - grid-template-areas: '"i n" "i l"'
+      - grid-template-columns: 36px minmax(0, 1fr)
+      - grid-template-rows: auto auto
+      - align-content: center
+      - column-gap: 8px
+      img_cell:
+      - height: 26px
+      - min-height: 26px
+      icon:
+      - width: 26px
+      - height: 26px
+      - color: '[[[ return variables.color; ]]]'
+      name:
+      - justify-self: start
+      - text-align: start
+      - font-size: 13px
+      - font-weight: 500
+      - white-space: normal
+      - line-height: '1.15'
+      label:
+      - justify-self: start
+      - font-size: 12px
+      - opacity: 0.65
+views:
+- title: Programy
+  path: hob-programs
+  icon: mdi:stove
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Płyta
+      icon: mdi:stove
+      heading_style: title
+    - type: custom:button-card
+      template: hob_base
+      show_name: true
+      show_icon: true
+      show_label: true
+      icon: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''mdi:power-standby'', ready:''mdi:check-circle-outline'', turn_on:''mdi:power'', waiting:''mdi:gesture-tap'', cooking:''mdi:fire''}[st] || ''mdi:lan-disconnect''; ]]]'
+      name: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''Płyta jest wyłączona'', ready:''Gotowa'', turn_on:''Włącz płytę'', waiting:''Potwierdź na płycie'', cooking:''Gotowanie trwa''}[st] || ''Płyta nie jest połączona''; ]]]'
+      update_timer: 1s
+      label: |-
+        [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const clock = id => {
+          const t = (Z[id] || {}).timer;
+          if (!t) return '';
+          const passed = t.counting ? Math.min(6, Math.max(0, (Date.now() - new Date(t.since)) / 1000)) : 0;
+          const s = Math.max(0, Math.round(t.seconds - passed)), h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0');
+          return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+        };
+        const names = {100:'lewe przednie', 120:'cała lewa strona', 200:'lewe tylne', 300:'prawe tylne', 400:'prawe przednie'};
+        if (A.error) return A.error;
+        if (A.child_lock) return 'Jest zablokowana (blokada rodzicielska)';
+        if ((st === 'waiting' || st === 'turn_on') && A.pending) { const p = A.pending; return `${st === 'turn_on' ? 'Włącz ją na panelu, a program dotrze sam' : p.seen ? 'Dotknij ▶︎ na panelu' : 'Wysyłanie. Gdy ▶︎ zacznie migać na panelu, dotknij go'}: ${p.label || 'poziom ręczny'}${names[p.zone] ? ', ' + names[p.zone] : ''}${p.minutes ? ', ' + p.minutes + ' min' : ''}`; }
+        if (st === 'cooking') { const n = Object.values(Z).filter(z => z.state === 'active').length; return (n === 1 ? 'Włączone pola: 1' : `Włączone pola: ${n}`) + Object.keys(Z).filter(k => Z[k].state === 'active' && clock(k)).map(k => `, ${names[k]} jeszcze ${clock(k)}`).join('') + '. Wyłączysz ją tylko na panelu'; }
+        const hot = Object.values(Z).some(z => z.state === 'residuelheat');
+        if (st === 'ready' && Z['120'] && Z['120'].state !== 'notselectable') return 'Lewe pola są połączone. Rozdziel je na panelu.';
+        if (st === 'off' || st === 'ready') return hot ? 'Uwaga, płyta jest jeszcze gorąca' : 'Wybierz pole i program';
+        return 'Sprawdź, czy płyta ma prąd i Wi-Fi'; ]]]
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        card:
+        - padding: 12px 14px
+        - box-shadow: none
+        - border: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+        - background: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''rgba(255,208,63,.14)'' : ''var(--ha-card-background, var(--card-background-color))''; ]]]'
+        grid:
+        - grid-template-areas: '"i n" "i l"'
+        - grid-template-columns: 44px minmax(0,1fr)
+        - column-gap: 12px
+        icon:
+        - width: 32px
+        - height: 32px
+        - color: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {ready:''#5DD39E'', turn_on:''#FFD03F'', waiting:''#FFD03F'', cooking:''#FF9A3D''}[st] || ''var(--secondary-text-color)''; ]]]'
+        name:
+        - justify-self: start
+        - font-size: 17px
+        - font-weight: 600
+        label:
+        - justify-self: start
+        - text-align: start
+        - white-space: normal
+        - font-size: 13px
+        - opacity: 0.8
+    - type: custom:button-card
+      template: hob_base
+      update_timer: 1s
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        card:
+        - padding: 14px
+        - background: 'linear-gradient(160deg, #15181c, #07080a)'
+        - border: 1px solid rgba(255,255,255,.16)
+        - border-radius: 20px
+        - box-shadow: none
+        - cursor: default
+        - overflow: hidden
+        grid:
+        - grid-template-areas: '"rl rr" "fl fr"'
+        - grid-template-columns: 1fr 1fr
+        - grid-template-rows: auto auto
+        - column-gap: 14px
+        custom_fields:
+          rl:
+          - width: 100%
+          - position: relative
+          - z-index: |-
+              [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+              const pz = A.pending ? A.pending.zone : null;
+              const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return merged ? 1 : 0; ]]]
+          - overflow: visible
+          rr:
+          - width: 100%
+          fl:
+          - width: 100%
+          fr:
+          - width: 100%
+          join:
+          - position: absolute
+          - z-index: 2
+          - top: |-
+              [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const zsel = (states['input_select.hob_zone'] || {}).state, both = Z['120'] || {}, hobJoined = !!both.state && both.state !== 'notselectable';
+              const pz = A.pending ? A.pending.zone : null;
+              const merged = hobJoined || pz === 120 || (pz !== 100 && pz !== 200 && !['100', '200'].some(k => (Z[k] || {}).state === 'active') && (zsel === 'Cała lewa strona' || (hobJoined && !['Lewe przednie', 'Lewe tylne'].includes(zsel)))); return merged ? '266px' : '147px'; ]]]
+          - left: calc(14px + (100% - 42px) / 4)
+          - transform: translateX(-50%)
+      custom_fields:
+        rl:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 200
+              name: Lewe tylne
+        rr:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 300
+              name: Prawe tylne
+        fl:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 100
+              name: Lewe przednie
+        fr:
+          card:
+            type: custom:button-card
+            template: hob_zone
+            variables:
+              zone: 400
+              name: Prawe przednie
+        join:
+          card:
+            type: custom:button-card
+            template: hob_join
+    - type: heading
+      heading: Minutnik (minuty)
+      heading_style: subtitle
+    - type: grid
+      columns: 8
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 0
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 3
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 5
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 8
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 10
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 15
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 20
+      - type: custom:button-card
+        template: hob_timer
+        variables:
+          min: 30
+      grid_options:
+        columns: 12
+        rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Programy
+      icon: mdi:chef-hat
+      heading_style: title
+    - type: custom:button-card
+      template: hob_base
+      show_name: true
+      show_icon: true
+      show_label: true
+      icon: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''mdi:power-standby'', ready:''mdi:check-circle-outline'', turn_on:''mdi:power'', waiting:''mdi:gesture-tap'', cooking:''mdi:fire''}[st] || ''mdi:lan-disconnect''; ]]]'
+      name: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {off:''Płyta jest wyłączona'', ready:''Gotowa'', turn_on:''Włącz płytę'', waiting:''Potwierdź na płycie'', cooking:''Gotowanie trwa''}[st] || ''Płyta nie jest połączona''; ]]]'
+      update_timer: 1s
+      label: |-
+        [[[ const S = states['sensor.hob_programs'], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : 'unavailable'; const clock = id => {
+          const t = (Z[id] || {}).timer;
+          if (!t) return '';
+          const passed = t.counting ? Math.min(6, Math.max(0, (Date.now() - new Date(t.since)) / 1000)) : 0;
+          const s = Math.max(0, Math.round(t.seconds - passed)), h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0');
+          return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+        };
+        const names = {100:'lewe przednie', 120:'cała lewa strona', 200:'lewe tylne', 300:'prawe tylne', 400:'prawe przednie'};
+        if (A.error) return A.error;
+        if (A.child_lock) return 'Jest zablokowana (blokada rodzicielska)';
+        if ((st === 'waiting' || st === 'turn_on') && A.pending) { const p = A.pending; return `${st === 'turn_on' ? 'Włącz ją na panelu, a program dotrze sam' : p.seen ? 'Dotknij ▶︎ na panelu' : 'Wysyłanie. Gdy ▶︎ zacznie migać na panelu, dotknij go'}: ${p.label || 'poziom ręczny'}${names[p.zone] ? ', ' + names[p.zone] : ''}${p.minutes ? ', ' + p.minutes + ' min' : ''}`; }
+        if (st === 'cooking') { const n = Object.values(Z).filter(z => z.state === 'active').length; return (n === 1 ? 'Włączone pola: 1' : `Włączone pola: ${n}`) + Object.keys(Z).filter(k => Z[k].state === 'active' && clock(k)).map(k => `, ${names[k]} jeszcze ${clock(k)}`).join('') + '. Wyłączysz ją tylko na panelu'; }
+        const hot = Object.values(Z).some(z => z.state === 'residuelheat');
+        if (st === 'ready' && Z['120'] && Z['120'].state !== 'notselectable') return 'Lewe pola są połączone. Rozdziel je na panelu.';
+        if (st === 'off' || st === 'ready') return hot ? 'Uwaga, płyta jest jeszcze gorąca' : 'Wybierz pole i program';
+        return 'Sprawdź, czy płyta ma prąd i Wi-Fi'; ]]]
+      grid_options:
+        columns: 12
+        rows: auto
+      styles:
+        card:
+        - padding: 12px 14px
+        - box-shadow: none
+        - border: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''2px solid #FFD03F'' : ''1px solid var(--divider-color)''; ]]]'
+        - background: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return st === ''waiting'' || st === ''turn_on'' ? ''rgba(255,208,63,.14)'' : ''var(--ha-card-background, var(--card-background-color))''; ]]]'
+        grid:
+        - grid-template-areas: '"i n" "i l"'
+        - grid-template-columns: 44px minmax(0,1fr)
+        - column-gap: 12px
+        icon:
+        - width: 32px
+        - height: 32px
+        - color: '[[[ const S = states[''sensor.hob_programs''], A = (S && S.attributes) || {}, Z = A.zones || {}, st = S ? S.state : ''unavailable''; return {ready:''#5DD39E'', turn_on:''#FFD03F'', waiting:''#FFD03F'', cooking:''#FF9A3D''}[st] || ''var(--secondary-text-color)''; ]]]'
+        name:
+        - justify-self: start
+        - font-size: 17px
+        - font-weight: 600
+        label:
+        - justify-self: start
+        - text-align: start
+        - white-space: normal
+        - font-size: 13px
+        - opacity: 0.8
+      visibility:
+      - condition: state
+        entity: sensor.hob_programs
+        state:
+        - waiting
+        - turn_on
+      - condition: screen
+        media_query: '(max-width: 767px)'
+    - type: grid
+      columns: 4
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:egg-fried
+        variables:
+          cat: Jajka
+          color: '#FFD03F'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:food-steak
+        variables:
+          cat: Mięso
+          color: '#FF7B6B'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:food-drumstick
+        variables:
+          cat: Drób i mielone
+          color: '#FFB56E'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:fish
+        variables:
+          cat: Ryby
+          color: '#5DB7FF'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:carrot
+        variables:
+          cat: Warzywa i ziemniaki
+          color: '#7ED67E'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:pot-mix
+        variables:
+          cat: Sosy i topienie
+          color: '#D7A6FF'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:bread-slice
+        variables:
+          cat: Ciasta i inne
+          color: '#F2C48D'
+      - type: custom:button-card
+        template: hob_cat
+        icon: mdi:tune-variant
+        variables:
+          cat: Ręcznie
+          color: '#C9D3DC'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Jajka sadzone (masło)
+        label: 140 °C
+        icon: mdi:egg-fried
+        variables:
+          program: friedeggsinbutter
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Jajka sadzone (olej)
+        label: 180 °C
+        icon: mdi:egg-fried
+        variables:
+          program: friedeggsinoil
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Jajecznica
+        label: 140 °C
+        icon: mdi:egg
+        variables:
+          program: scrambledeggs
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Omlet
+        label: 140 °C
+        icon: mdi:egg
+        variables:
+          program: omelettes
+          level: ''
+          color: '#FFD03F'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Jajka
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Stek krwisty
+        label: 220 °C
+        icon: mdi:food-steak
+        variables:
+          program: steaksrare
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Stek średnio wysmażony
+        label: 200 °C
+        icon: mdi:food-steak
+        variables:
+          program: steaksmedium
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Stek dobrze wysmażony
+        label: 180 °C
+        icon: mdi:food-steak
+        variables:
+          program: steakswelldone
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Antrykot krwisty
+        label: 200 °C
+        icon: mdi:food-steak
+        variables:
+          program: ribeyerare
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Antrykot średnio wysmażony
+        label: 180 °C
+        icon: mdi:food-steak
+        variables:
+          program: ribeyemedium
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Filet
+        label: 180 °C
+        icon: mdi:food-steak
+        variables:
+          program: fillet
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kotlet z kością
+        label: 160 °C
+        icon: mdi:food-steak
+        variables:
+          program: chop
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sznycel
+        label: 160 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: escalope
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kotlet panierowany
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: escalopebreaded
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sznycel wiedeński
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: vienneseschnitzel
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Paski mięsa
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: stripsofmeat
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Szaszłyki
+        label: 160 °C
+        icon: mdi:grill
+        variables:
+          program: skewers
+          level: ''
+          color: '#FF7B6B'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Mięso
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Pierś z kurczaka
+        label: 160 °C
+        icon: mdi:food-drumstick
+        variables:
+          program: poultrybreast
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Nuggetsy z kurczaka (mrożone)
+        label: 180 °C
+        icon: mdi:food-drumstick
+        variables:
+          program: chickennuggetsfrozen
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Hamburgery
+        label: 160 °C
+        icon: mdi:hamburger
+        variables:
+          program: hamburgers
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Klopsiki
+        label: 160 °C
+        icon: mdi:circle-multiple
+        variables:
+          program: fryingmeatballs
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Mięso mielone
+        label: 180 °C
+        icon: mdi:silverware-fork-knife
+        variables:
+          program: mincedmeat
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Boczek
+        label: 160 °C
+        icon: mdi:pig-variant
+        variables:
+          program: bacon
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Surowe kiełbaski
+        label: 160 °C
+        icon: mdi:sausage
+        variables:
+          program: fryingrawsausages
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kiełbaski parzone
+        label: 160 °C
+        icon: mdi:sausage
+        variables:
+          program: fryingpreboiledsausages
+          level: ''
+          color: '#FFB56E'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Drób i mielone
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Filet rybny
+        label: 180 °C
+        icon: mdi:fish
+        variables:
+          program: fishfilletplain
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Filet rybny panierowany
+        label: 180 °C
+        icon: mdi:fish
+        variables:
+          program: fishfilletbreaded
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Cała ryba
+        label: 160 °C
+        icon: mdi:fish
+        variables:
+          program: fryingfishwhole
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Paluszki rybne (mrożone)
+        label: 180 °C
+        icon: mdi:snowflake
+        variables:
+          program: fishfingersfrozen
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sardynki
+        label: 180 °C
+        icon: mdi:fish
+        variables:
+          program: sardines
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Kalmary
+        label: 180 °C
+        icon: mdi:jellyfish
+        variables:
+          program: squid
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Krewetki
+        label: 180 °C
+        icon: mdi:fishbowl
+        variables:
+          program: prawns
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Małże
+        label: 110 °C
+        icon: mdi:fishbowl
+        variables:
+          program: mussels
+          level: ''
+          color: '#5DB7FF'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Ryby
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Domowe frytki
+        label: 180 °C
+        icon: mdi:french-fries
+        variables:
+          program: frenchfriesmadefromrawpotatoes
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Frytki mrożone
+        label: 200 °C
+        icon: mdi:french-fries
+        variables:
+          program: fryingfrenchfriesfrozen
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Smażone gotowane ziemniaki
+        label: 180 °C
+        icon: mdi:food-variant
+        variables:
+          program: fryingpotatoesboiledintheirskin
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Placki ziemniaczane
+        label: 200 °C
+        icon: mdi:cookie
+        variables:
+          program: potatopancakes
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Zielone szparagi
+        label: 160 °C
+        icon: mdi:sprout
+        variables:
+          program: fryinggreenasparagus
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Pieczarki
+        label: 180 °C
+        icon: mdi:mushroom
+        variables:
+          program: mushrooms
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Papryka
+        label: 160 °C
+        icon: mdi:chili-mild
+        variables:
+          program: peppers
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Czosnek
+        label: 140 °C
+        icon: mdi:seed-outline
+        variables:
+          program: garlic
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Krążki cebulowe
+        label: 180 °C
+        icon: mdi:circle-double
+        variables:
+          program: onionrings
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Duszone warzywa
+        label: 120 °C
+        icon: mdi:carrot
+        variables:
+          program: sauteingvegetablesinoil
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Warzywa w tempurze
+        label: 180 °C
+        icon: mdi:carrot
+        variables:
+          program: tempuravegetables
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sos pomidorowy z warzywami
+        label: 120 °C
+        icon: mdi:pot-mix
+        variables:
+          program: tomatosaucewithvegetables
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Warzywa na patelnię (mrożone)
+        label: 160 °C
+        icon: mdi:snowflake
+        variables:
+          program: stirfriesfrozen
+          level: ''
+          color: '#7ED67E'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Warzywa i ziemniaki
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Sos beszamelowy
+        label: 110 °C
+        icon: mdi:pot-mix
+        variables:
+          program: bechamelsauce
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sos serowy
+        label: 110 °C
+        icon: mdi:cheese
+        variables:
+          program: cheesesauce
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sos śmietanowy
+        label: 110 °C
+        icon: mdi:pot-mix
+        variables:
+          program: creamsauce
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Redukowanie sosu
+        label: 110 °C
+        icon: mdi:pot-steam
+        variables:
+          program: reducingsauces
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Słodkie sosy
+        label: 110 °C
+        icon: mdi:pot-mix
+        variables:
+          program: sweetsauces
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Topienie masła
+        label: 70 °C
+        icon: mdi:cube-outline
+        variables:
+          program: meltingbutter
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Topienie sera
+        label: 70 °C
+        icon: mdi:cheese
+        variables:
+          program: meltingcheese
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Topienie czekolady
+        label: 70 °C
+        icon: mdi:candy
+        variables:
+          program: meltingchocolate
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Fondue
+        label: 70 °C
+        icon: mdi:pot
+        variables:
+          program: fondue
+          level: ''
+          color: '#D7A6FF'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Sosy i topienie
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: Naleśniki
+        label: 180 °C
+        icon: mdi:layers-triple
+        variables:
+          program: pancakes
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Tosty francuskie
+        label: 160 °C
+        icon: mdi:bread-slice
+        variables:
+          program: frenchtoast
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Opiekanie chleba
+        label: 200 °C
+        icon: mdi:toaster
+        variables:
+          program: toastingbread
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Grzanki
+        label: 160 °C
+        icon: mdi:bread-slice
+        variables:
+          program: fryingcroutons
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Prażenie orzechów
+        label: 180 °C
+        icon: mdi:peanut
+        variables:
+          program: toastingnuts
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Smażony camembert
+        label: 180 °C
+        icon: mdi:cheese
+        variables:
+          program: fryingcamembert
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Smażone pierożki
+        label: 200 °C
+        icon: mdi:food-croissant
+        variables:
+          program: dumplings
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Sajgonki (mrożone)
+        label: 180 °C
+        icon: mdi:snowflake
+        variables:
+          program: springrollsfrozen
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: Suszone dania gotowe
+        label: 110 °C
+        icon: mdi:package-variant
+        variables:
+          program: driedreadymeals
+          level: ''
+          color: '#F2C48D'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Ciasta i inne
+    - type: heading
+      heading: Moc
+      heading_style: subtitle
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_select.hob_zone
+          state:
+          - Prawe tylne
+          - Prawe przednie
+        - condition: state
+          entity: input_select.hob_category
+          state: Ręcznie
+    - type: grid
+      columns: 6
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_power
+        name: Ciepło
+        variables:
+          level: keepwarm
+      - type: custom:button-card
+        template: hob_power
+        name: '1'
+        variables:
+          level: '10'
+      - type: custom:button-card
+        template: hob_power
+        name: '1.5'
+        variables:
+          level: '15'
+      - type: custom:button-card
+        template: hob_power
+        name: '2'
+        variables:
+          level: '20'
+      - type: custom:button-card
+        template: hob_power
+        name: '2.5'
+        variables:
+          level: '25'
+      - type: custom:button-card
+        template: hob_power
+        name: '3'
+        variables:
+          level: '30'
+      - type: custom:button-card
+        template: hob_power
+        name: '3.5'
+        variables:
+          level: '35'
+      - type: custom:button-card
+        template: hob_power
+        name: '4'
+        variables:
+          level: '40'
+      - type: custom:button-card
+        template: hob_power
+        name: '4.5'
+        variables:
+          level: '45'
+      - type: custom:button-card
+        template: hob_power
+        name: '5'
+        variables:
+          level: '50'
+      - type: custom:button-card
+        template: hob_power
+        name: '5.5'
+        variables:
+          level: '55'
+      - type: custom:button-card
+        template: hob_power
+        name: '6'
+        variables:
+          level: '60'
+      - type: custom:button-card
+        template: hob_power
+        name: '6.5'
+        variables:
+          level: '65'
+      - type: custom:button-card
+        template: hob_power
+        name: '7'
+        variables:
+          level: '70'
+      - type: custom:button-card
+        template: hob_power
+        name: '7.5'
+        variables:
+          level: '75'
+      - type: custom:button-card
+        template: hob_power
+        name: '8'
+        variables:
+          level: '80'
+      - type: custom:button-card
+        template: hob_power
+        name: '8.5'
+        variables:
+          level: '85'
+      - type: custom:button-card
+        template: hob_power
+        name: '9'
+        variables:
+          level: '90'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_select.hob_zone
+          state:
+          - Prawe tylne
+          - Prawe przednie
+        - condition: state
+          entity: input_select.hob_category
+          state: Ręcznie
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_boost
+        name: Boost
+        label: Woda i garnki
+        show_entity_picture: true
+        entity_picture: data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23FF5B4D%22%20d%3D%22M4.5%2011h15v7.4a2.6%202.6%200%200%201-2.6%202.6H7.1a2.6%202.6%200%200%201-2.6-2.6z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF5B4D%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20d%3D%22M1.8%2013.6h2.7M19.5%2013.6h2.7%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF5B4D%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20d%3D%22M8%208.4c-1.3-1.7%201.3-3%200-4.9M12%208.4c-1.3-1.7%201.3-3%200-4.9M16%208.4c-1.3-1.7%201.3-3%200-4.9%22/%3E%3C/svg%3E
+        variables:
+          level: boost2
+          color: '#FF5B4D'
+      - type: custom:button-card
+        template: hob_boost
+        name: Pan Boost
+        label: Rozgrzewa patelnię
+        show_entity_picture: true
+        entity_picture: data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23FF9A3D%22%20d%3D%22M1.5%2012.5h14l-1.3%204.6a2.4%202.4%200%200%201-2.3%201.7H5.1a2.4%202.4%200%200%201-2.3-1.7z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF9A3D%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20d%3D%22M15%2013.7l7.3-2.4%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23FF9A3D%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20d%3D%22M5.6%209.5c-1.2-1.5%201.2-2.6%200-4.2M10.4%209.5c-1.2-1.5%201.2-2.6%200-4.2%22/%3E%3C/svg%3E
+        variables:
+          level: boost1
+          color: '#FF9A3D'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_select.hob_zone
+          state:
+          - Prawe tylne
+          - Prawe przednie
+        - condition: state
+          entity: input_select.hob_category
+          state: Ręcznie
+    - type: heading
+      heading: Czujnik utrzymuje temperaturę patelni
+      heading_style: subtitle
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Ręcznie
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: custom:button-card
+        template: hob_dish
+        name: 70 °C
+        label: Topienie
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '70'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 110 °C
+        label: Sosy
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '110'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 140 °C
+        label: Jajka, omlet
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '140'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 160 °C
+        label: Lekkie smażenie
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '160'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 180 °C
+        label: Smażenie
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '180'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 200 °C
+        label: Mocne smażenie
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '200'
+          color: '#5DB7FF'
+          sensor: true
+      - type: custom:button-card
+        template: hob_dish
+        name: 220 °C
+        label: Stek
+        icon: mdi:thermometer-auto
+        variables:
+          program: sensor
+          level: '220'
+          color: '#5DB7FF'
+          sensor: true
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: input_select.hob_zone
+        state:
+        - Lewe przednie
+        - Lewe tylne
+        - Cała lewa strona
+      - condition: state
+        entity: input_select.hob_category
+        state: Ręcznie

@@ -1,0 +1,85 @@
+# Helpers and scripts for the Hob Programs dashboard. Save as packages/hob_programs.yaml.
+input_select:
+  hob_zone:
+    name: 'Плита: зона'
+    icon: mdi:stove
+    options:
+    - Передняя левая
+    - Задняя левая
+    - Вся левая
+    - Задняя правая
+    - Передняя правая
+  hob_category:
+    name: 'Плита: категория'
+    icon: mdi:chef-hat
+    options:
+    - Яйца
+    - Мясо
+    - Птица и фарш
+    - Рыба
+    - Овощи и картофель
+    - Соусы и плавление
+    - Тесто и другое
+    - Вручную
+input_number:
+  hob_timer:
+    name: 'Плита: таймер'
+    icon: mdi:timer-outline
+    min: 0
+    max: 240
+    step: 1
+    mode: box
+    unit_of_measurement: min
+script:
+  hob_start_program:
+    alias: 'Плита: отправить программу'
+    description: Отправляет программу на выбранную зону с выбранным таймером. Нагрев начинается только после касания плиты.
+    icon: mdi:stove
+    mode: single
+    fields:
+      program:
+        name: Программа
+        required: true
+        selector:
+          text:
+            multiline: false
+      level:
+        name: Уровень
+        selector:
+          text:
+            multiline: false
+    sequence:
+    - action: hob_programs.send_program
+      data:
+        program: '{{ program }}'
+        level: '{{ level | default('''', true) | string }}'
+        zone: '{{ [100, 200, 120, 300, 400][state_attr(''input_select.hob_zone'', ''options'').index(states(''input_select.hob_zone''))] }}'
+        minutes: '{{ states(''input_number.hob_timer'') | int(0) }}'
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.hob_timer
+      data:
+        value: 0
+  hob_join_left:
+    alias: 'Плита: объединить или разделить левые зоны'
+    description: Выбирает всю левую зону или только переднюю. Если левая сторона работает, её программа переходит вместе с ней.
+    icon: mdi:link-variant
+    mode: single
+    fields:
+      join:
+        name: Объединить
+        required: true
+    sequence:
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.hob_zone
+      data:
+        option: '{{ state_attr(''input_select.hob_zone'', ''options'')[2 if join | bool else 0] }}'
+    - if:
+      - condition: template
+        value_template: '{% set z = state_attr(''sensor.hob_programs'', ''zones'') or {} %}{{ ''active'' in [z.get(''100'', {}).get(''state''), z.get(''120'', {}).get(''state''), z.get(''200'', {}).get(''state'')] }}'
+      then:
+      - action: hob_programs.send_program
+        data:
+          program: keep
+          zone: '{{ 120 if join | bool else 100 }}'
