@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Отправляет программы готовки на плиту, подключённую через Home Connect Local.",
+        "data": {
+          "language": "Язык"
+        },
+        "data_description": {
+          "language": "Язык названий блюд и сообщений."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Язык"
+        },
+        "data_description": {
+          "language": "Язык названий блюд и сообщений."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Как в Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Плита выключена",
+          "ready": "Готова",
+          "turn_on": "Включите плиту",
+          "waiting": "Подтвердите на плите",
+          "cooking": "Идёт готовка"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Отправить программу",
+      "description": "Отправляет программу на плиту или хранит её две минуты, пока плиту не включат. Нагрев начинается только после касания кнопки пуска на плите.",
+      "fields": {
+        "program": {
+          "name": "Программа",
+          "description": "Блюдо, например pancakes, power или sensor для ручного уровня либо keep для программы, которая работает слева."
+        },
+        "zone": {
+          "name": "Зона",
+          "description": "100 передняя левая, 120 вся левая, 200 задняя левая, 300 задняя правая, 400 передняя правая."
+        },
+        "minutes": {
+          "name": "Таймер",
+          "description": "Выключает зону через столько минут. 0 означает без таймера."
+        },
+        "level": {
+          "name": "Уровень",
+          "description": "Температура сковороды (от 70 до 220) для блюда или sensor, уровень мощности (keepwarm, от 10 до 90, boost1, boost2) для power."
+        }
+      }
+    }
+  }
+}

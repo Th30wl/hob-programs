@@ -1,0 +1,85 @@
+# Helpers and scripts for the Hob Programs dashboard. Save as packages/hob_programs.yaml.
+input_select:
+  hob_zone:
+    name: 'Piano cottura: zona'
+    icon: mdi:stove
+    options:
+    - Anteriore sinistra
+    - Posteriore sinistra
+    - Tutta la sinistra
+    - Posteriore destra
+    - Anteriore destra
+  hob_category:
+    name: 'Piano cottura: categoria'
+    icon: mdi:chef-hat
+    options:
+    - Uova
+    - Carne
+    - Pollame e macinato
+    - Pesce
+    - Verdure e patate
+    - Salse e fusione
+    - Impasti e altro
+    - Manuale
+input_number:
+  hob_timer:
+    name: 'Piano cottura: timer'
+    icon: mdi:timer-outline
+    min: 0
+    max: 240
+    step: 1
+    mode: box
+    unit_of_measurement: min
+script:
+  hob_start_program:
+    alias: 'Piano cottura: invia programma'
+    description: Invia un programma alla zona scelta con il timer scelto. Il riscaldamento parte solo dopo un tocco sul piano cottura.
+    icon: mdi:stove
+    mode: single
+    fields:
+      program:
+        name: Programma
+        required: true
+        selector:
+          text:
+            multiline: false
+      level:
+        name: Livello
+        selector:
+          text:
+            multiline: false
+    sequence:
+    - action: hob_programs.send_program
+      data:
+        program: '{{ program }}'
+        level: '{{ level | default('''', true) | string }}'
+        zone: '{{ [100, 200, 120, 300, 400][state_attr(''input_select.hob_zone'', ''options'').index(states(''input_select.hob_zone''))] }}'
+        minutes: '{{ states(''input_number.hob_timer'') | int(0) }}'
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.hob_timer
+      data:
+        value: 0
+  hob_join_left:
+    alias: 'Piano cottura: unisci o dividi le zone di sinistra'
+    description: Sceglie tutta la sinistra o solo la zona anteriore. Se il lato sinistro è acceso, il suo programma si sposta con la zona.
+    icon: mdi:link-variant
+    mode: single
+    fields:
+      join:
+        name: Unisci
+        required: true
+    sequence:
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.hob_zone
+      data:
+        option: '{{ state_attr(''input_select.hob_zone'', ''options'')[2 if join | bool else 0] }}'
+    - if:
+      - condition: template
+        value_template: '{% set z = state_attr(''sensor.hob_programs'', ''zones'') or {} %}{{ ''active'' in [z.get(''100'', {}).get(''state''), z.get(''120'', {}).get(''state''), z.get(''200'', {}).get(''state'')] }}'
+      then:
+      - action: hob_programs.send_program
+        data:
+          program: keep
+          zone: '{{ 120 if join | bool else 100 }}'

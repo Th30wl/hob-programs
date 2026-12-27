@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Invia programmi di cottura al piano connesso tramite Home Connect Local.",
+        "data": {
+          "language": "Lingua"
+        },
+        "data_description": {
+          "language": "Lingua dei piatti e dei messaggi."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Lingua"
+        },
+        "data_description": {
+          "language": "Lingua dei piatti e dei messaggi."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Come Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Il piano cottura è spento",
+          "ready": "Pronto",
+          "turn_on": "Accendi il piano cottura",
+          "waiting": "Conferma sul piano cottura",
+          "cooking": "Cottura in corso"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Invia programma",
+      "description": "Invia un programma al piano cottura, o lo conserva per due minuti finché il piano non viene acceso. Il riscaldamento parte solo dopo aver toccato il tasto di avvio sul piano.",
+      "fields": {
+        "program": {
+          "name": "Programma",
+          "description": "Un piatto come pancakes, power o sensor per un livello manuale, oppure keep per il programma in corso a sinistra."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "100 anteriore sinistra, 120 tutta la sinistra, 200 posteriore sinistra, 300 posteriore destra, 400 anteriore destra."
+        },
+        "minutes": {
+          "name": "Timer",
+          "description": "Spegne la zona dopo questi minuti. 0 significa senza timer."
+        },
+        "level": {
+          "name": "Livello",
+          "description": "Temperatura della padella (da 70 a 220) per un piatto o sensor, livello di potenza (keepwarm, da 10 a 90, boost1, boost2) per power."
+        }
+      }
+    }
+  }
+}

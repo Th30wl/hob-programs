@@ -31,7 +31,17 @@
       "options": {
         "auto": "Same as Home Assistant",
         "en": "English",
-        "sr": "Srpski"
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
       }
     }
   },

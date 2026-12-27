@@ -94,7 +94,7 @@ In the Marketplace, find **button-card** (by custom-cards), download it and relo
 
 The dashboard needs three helpers and two scripts. They are all in one file.
 
-1. Open [`examples/en/package.yaml`](examples/en/package.yaml), or [`examples/sr/package.yaml`](examples/sr/package.yaml) for Serbian.
+1. Open `package.yaml` in your language from the [language list](#language), for example [`examples/en/package.yaml`](examples/en/package.yaml).
 2. Save it in your Home Assistant configuration folder as `packages/hob_programs.yaml`. The File editor or Studio Code Server app can do that.
 3. Make sure `configuration.yaml` loads packages. If you already have a `homeassistant:` section, add only the second line to it:
 
@@ -111,7 +111,7 @@ The dashboard needs three helpers and two scripts. They are all in one file.
 
 1. Go to **Settings > Dashboards > Add dashboard** and create an empty one, for example "Hob".
 2. Open it, choose the pencil, then the menu > **Raw configuration editor**.
-3. Replace everything there with the contents of [`examples/en/dashboard.yaml`](examples/en/dashboard.yaml) (Serbian: [`examples/sr/dashboard.yaml`](examples/sr/dashboard.yaml)) and save.
+3. Replace everything there with the contents of `dashboard.yaml` in the same language, for example [`examples/en/dashboard.yaml`](examples/en/dashboard.yaml), and save.
 
 Use the package and the dashboard in the same language, because the dashboard looks for zones and categories by name.
 
@@ -169,9 +169,26 @@ Found by testing on the real hob:
 
 ## Language
 
-English and Serbian. **Settings > Devices & services > Hob Programs > Configure** changes the language of dish names and messages. "Same as Home Assistant" follows the system language and uses English for languages that are not here yet. The dashboard has its own file per language.
+| Language | Helpers and scripts | Dashboard |
+|---|---|---|
+| English | [package.yaml](examples/en/package.yaml) | [dashboard.yaml](examples/en/dashboard.yaml) |
+| Srpski | [package.yaml](examples/sr/package.yaml) | [dashboard.yaml](examples/sr/dashboard.yaml) |
+| Deutsch | [package.yaml](examples/de/package.yaml) | [dashboard.yaml](examples/de/dashboard.yaml) |
+| Français | [package.yaml](examples/fr/package.yaml) | [dashboard.yaml](examples/fr/dashboard.yaml) |
+| Italiano | [package.yaml](examples/it/package.yaml) | [dashboard.yaml](examples/it/dashboard.yaml) |
+| Español | [package.yaml](examples/es/package.yaml) | [dashboard.yaml](examples/es/dashboard.yaml) |
+| Polski | [package.yaml](examples/pl/package.yaml) | [dashboard.yaml](examples/pl/dashboard.yaml) |
+| Українська | [package.yaml](examples/uk/package.yaml) | [dashboard.yaml](examples/uk/dashboard.yaml) |
+| Română | [package.yaml](examples/ro/package.yaml) | [dashboard.yaml](examples/ro/dashboard.yaml) |
+| Nederlands | [package.yaml](examples/nl/package.yaml) | [dashboard.yaml](examples/nl/dashboard.yaml) |
+| Türkçe | [package.yaml](examples/tr/package.yaml) | [dashboard.yaml](examples/tr/dashboard.yaml) |
+| Русский | [package.yaml](examples/ru/package.yaml) | [dashboard.yaml](examples/ru/dashboard.yaml) |
 
-To add a language, add its texts to `texts.py`, copy `translations/en.json`, and translate the two example files.
+**Settings > Devices & services > Hob Programs > Configure** changes the language of dish names and messages. "Same as Home Assistant" follows the system language and uses English for languages that are not here yet. The dashboard has its own file per language.
+
+Apart from English and Serbian, the texts have not been checked by native speakers. Corrections are welcome as an issue or a pull request.
+
+To add a language, copy `texts/en.py` and list it in `texts/__init__.py`, copy `translations/en.json`, and translate the two example files.
 
 ## Thanks
 

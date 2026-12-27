@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Wysyła programy gotowania na płytę połączoną przez Home Connect Local.",
+        "data": {
+          "language": "Język"
+        },
+        "data_description": {
+          "language": "Język nazw dań i komunikatów."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Język"
+        },
+        "data_description": {
+          "language": "Język nazw dań i komunikatów."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Taki jak w Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Płyta jest wyłączona",
+          "ready": "Gotowa",
+          "turn_on": "Włącz płytę",
+          "waiting": "Potwierdź na płycie",
+          "cooking": "Gotowanie trwa"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Wyślij program",
+      "description": "Wysyła program na płytę albo przechowuje go przez dwie minuty, aż płyta zostanie włączona. Grzanie zaczyna się dopiero po dotknięciu przycisku startu na płycie.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Danie, na przykład pancakes, power lub sensor dla poziomu ręcznego albo keep dla programu działającego po lewej stronie."
+        },
+        "zone": {
+          "name": "Pole",
+          "description": "100 lewe przednie, 120 cała lewa strona, 200 lewe tylne, 300 prawe tylne, 400 prawe przednie."
+        },
+        "minutes": {
+          "name": "Minutnik",
+          "description": "Wyłącza pole po tylu minutach. 0 oznacza brak minutnika."
+        },
+        "level": {
+          "name": "Poziom",
+          "description": "Temperatura patelni (70 do 220) dla dania lub sensor, poziom mocy (keepwarm, 10 do 90, boost1, boost2) dla power."
+        }
+      }
+    }
+  }
+}

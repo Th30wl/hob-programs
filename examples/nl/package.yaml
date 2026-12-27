@@ -1,0 +1,85 @@
+# Helpers and scripts for the Hob Programs dashboard. Save as packages/hob_programs.yaml.
+input_select:
+  hob_zone:
+    name: Kookplaat zone
+    icon: mdi:stove
+    options:
+    - Linksvoor
+    - Linksachter
+    - Heel links
+    - Rechtsachter
+    - Rechtsvoor
+  hob_category:
+    name: Kookplaat categorie
+    icon: mdi:chef-hat
+    options:
+    - Eieren
+    - Vlees
+    - Kip en gehakt
+    - Vis
+    - Groenten en aardappelen
+    - Sauzen en smelten
+    - Deeg en meer
+    - Handmatig
+input_number:
+  hob_timer:
+    name: Kookplaat timer
+    icon: mdi:timer-outline
+    min: 0
+    max: 240
+    step: 1
+    mode: box
+    unit_of_measurement: min
+script:
+  hob_start_program:
+    alias: 'Kookplaat: programma verzenden'
+    description: Stuurt een programma met de gekozen timer naar de gekozen zone. Verwarmen begint pas na een tik op de kookplaat.
+    icon: mdi:stove
+    mode: single
+    fields:
+      program:
+        name: Programma
+        required: true
+        selector:
+          text:
+            multiline: false
+      level:
+        name: Stand
+        selector:
+          text:
+            multiline: false
+    sequence:
+    - action: hob_programs.send_program
+      data:
+        program: '{{ program }}'
+        level: '{{ level | default('''', true) | string }}'
+        zone: '{{ [100, 200, 120, 300, 400][state_attr(''input_select.hob_zone'', ''options'').index(states(''input_select.hob_zone''))] }}'
+        minutes: '{{ states(''input_number.hob_timer'') | int(0) }}'
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.hob_timer
+      data:
+        value: 0
+  hob_join_left:
+    alias: 'Kookplaat: linkerzones koppelen of splitsen'
+    description: Kiest heel links of alleen de voorste zone. Als de linkerkant aan is, verhuist het programma mee.
+    icon: mdi:link-variant
+    mode: single
+    fields:
+      join:
+        name: Koppelen
+        required: true
+    sequence:
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.hob_zone
+      data:
+        option: '{{ state_attr(''input_select.hob_zone'', ''options'')[2 if join | bool else 0] }}'
+    - if:
+      - condition: template
+        value_template: '{% set z = state_attr(''sensor.hob_programs'', ''zones'') or {} %}{{ ''active'' in [z.get(''100'', {}).get(''state''), z.get(''120'', {}).get(''state''), z.get(''200'', {}).get(''state'')] }}'
+      then:
+      - action: hob_programs.send_program
+        data:
+          program: keep
+          zone: '{{ 120 if join | bool else 100 }}'

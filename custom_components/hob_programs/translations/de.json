@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hob Programs",
+        "description": "Sendet Kochprogramme an das über Home Connect Local verbundene Kochfeld.",
+        "data": {
+          "language": "Sprache"
+        },
+        "data_description": {
+          "language": "Sprache der Gerichte und Meldungen."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hob Programs",
+        "data": {
+          "language": "Sprache"
+        },
+        "data_description": {
+          "language": "Sprache der Gerichte und Meldungen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "auto": "Wie Home Assistant",
+        "en": "English",
+        "sr": "Srpski",
+        "de": "Deutsch",
+        "fr": "Français",
+        "it": "Italiano",
+        "es": "Español",
+        "pl": "Polski",
+        "uk": "Українська",
+        "ro": "Română",
+        "nl": "Nederlands",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "state": {
+          "off": "Das Kochfeld ist aus",
+          "ready": "Bereit",
+          "turn_on": "Kochfeld einschalten",
+          "waiting": "Am Kochfeld bestätigen",
+          "cooking": "Kochen läuft"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_program": {
+      "name": "Programm senden",
+      "description": "Sendet ein Programm an das Kochfeld oder merkt es sich zwei Minuten lang, bis das Kochfeld eingeschaltet wird. Geheizt wird erst, wenn am Kochfeld die Starttaste angetippt wird.",
+      "fields": {
+        "program": {
+          "name": "Programm",
+          "description": "Ein Gericht wie pancakes, power oder sensor für eine manuelle Stufe oder keep für das Programm, das links läuft."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "100 vorne links, 120 links gesamt, 200 hinten links, 300 hinten rechts, 400 vorne rechts."
+        },
+        "minutes": {
+          "name": "Timer",
+          "description": "Schaltet die Zone nach so vielen Minuten aus. 0 bedeutet kein Timer."
+        },
+        "level": {
+          "name": "Stufe",
+          "description": "Pfannentemperatur (70 bis 220) für ein Gericht oder sensor, Leistungsstufe (keepwarm, 10 bis 90, boost1, boost2) für power."
+        }
+      }
+    }
+  }
+}
