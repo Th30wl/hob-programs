@@ -1,3 +1,5 @@
+<img src="custom_components/hob_programs/brand/icon.png" alt="" width="96">
+
 # Hob Programs
 
 A Home Assistant custom integration that sends cooking programs to a Bosch induction hob with the right zone, pan temperature and timer.
